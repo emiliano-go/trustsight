@@ -1,4 +1,6 @@
 {
+  "benign_above_threshold_pct": 6.7,
+  "benign_zero_rate_pct": 76.0,
   "calibration": {
     "benign_above_threshold_pct": 6.6,
     "benign_p95": 30,
@@ -93,17 +95,15 @@
       "the published figures separate the two tails by 10 points: benign p95 = 30, CRITICAL p5 = 40, measured on the locked 8,393-diff corpus"
     ]
   },
+  "ruleset_trigger_rate_pct": 28.4,
   "seed": {
     "dependency_names": 224423,
     "hashed_maintainers": 43815,
     "source_urls": 195023
   },
   "tests": {
-    "count": 9920,
-    "files": 305
+    "count": 9937,
+    "files": 306
   },
-  "benign_zero_rate_pct": 76.0,
-  "benign_above_threshold_pct": 6.7,
-  "threshold_percentile": 93.3,
-  "ruleset_trigger_rate_pct": 28.4
+  "threshold_percentile": 93.3
 }

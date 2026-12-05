@@ -337,9 +337,6 @@ def _origin(url: str) -> str | None:
     Host alone cannot distinguish two upstreams on one forge. Keep the path,
     drop userinfo, query and fragment, and normalize trailing separators.
     Overlong identities are refused rather than truncated into a collision.
-    A versioned artifact filename is dropped for the same reason: an npm
-    lockfile stores the resolved tarball (`.../pi-ai-1.6.1.tgz`), so keeping
-    the filename made every version bump read as a repository move.
     """
     value = str(url or "").strip().strip("\"'")
     if not value or len(value.encode("utf-8", "replace")) > 2048:
@@ -362,27 +359,7 @@ def _origin(url: str) -> str | None:
     if not host:
         return None
     path = parsed.path.strip("/")
-    path = _without_artifact_version(path)
     return f"{host}/{path}" if path else host
-
-
-#: A registry/forge path whose last segment is a release artifact rather than
-#: a repository name: `@e/pi-ai/-/pi-ai-1.6.1.tgz`, `v2.0.0.tar.gz`,
-#: `pkg-1.0-py3-none-any.whl`. The version is part of the *artifact*, not of
-#: the upstream, so it is cut before the identity is compared.
-_ARTIFACT_FILE_RE = re.compile(
-    r"^(?P<dir>.*/)?[^/]+?-v?\d[\w.+-]*\.(?:tgz|tar\.gz|tar\.bz2|tar\.xz"
-    r"|whl|zip|jar|gem|nupkg)$",
-    re.IGNORECASE,
-)
-
-
-def _without_artifact_version(path: str) -> str:
-    """*path* with a trailing versioned artifact filename removed."""
-    match = _ARTIFACT_FILE_RE.match(path)
-    if match is None:
-        return path
-    return (match.group("dir") or "").rstrip("/")
 
 _FORGE_HOSTS = {
     "github": "github.com", "gitlab": "gitlab.com", "bitbucket": "bitbucket.org",

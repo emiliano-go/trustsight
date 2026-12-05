@@ -224,8 +224,6 @@ def _command_words(body: str, resolvable: frozenset[str] = frozenset(),
     for word, _tail in _command_starts(body, recurse=False):
         if _TRUSTED_PKG_VAR_RE.match(word):
             continue
-        if _is_literal_lookup_word(word):
-            continue
         bare = _PLAIN_VAR_RE.match(word)
         if bare and bare.group(1) in resolvable:
             continue
@@ -235,26 +233,6 @@ def _command_words(body: str, resolvable: frozenset[str] = frozenset(),
         if _resolves_to_a_literal(word, scalar_values):
             continue
         yield word
-
-#: A word that *is* the result of a PATH lookup.
-#:
-#: `$(which selinuxenabled)` and `$(command -v cmake)` name a tool that is
-#: already on PATH; the shell runs whatever the lookup finds, and the text
-#: says exactly that. X002's premise is an *assembled* name the reader cannot
-#: resolve, so a lookup is the one substitution that resolves itself. The
-#: assignment form (`x=$(which sed)`) is already treated this way by
-#: `_path_lookup_names`; this is the same fact written inline, which is how an
-#: install hook tests for a capability before using it.
-#:
-#: The tokenizer hands back `$(which` rather than the whole substitution, so
-#: the verb is the only part a command word carries; `$(curl …)` is untouched
-#: and still yields, because that substitution *does* run fetched text.
-_LOOKUP_VERB_RE = re.compile(r"^[\"']?\$\(\s*(?:which|command|type)\b")
-
-
-def _is_literal_lookup_word(word: str) -> bool:
-    """True when *word* is a substitution that only resolves a tool on PATH."""
-    return bool(_LOOKUP_VERB_RE.match(word))
 
 _PLAIN_VAR_RE = re.compile(r"^[\"\']?\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?[\"\']?$")
 

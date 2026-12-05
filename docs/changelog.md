@@ -2,14 +2,6 @@
 
 # Changelog
 
-## [Unreleased]
-
-### Fixed
-
-- **X002 resolves a PATH lookup instead of calling it an assembled name.** `$(which selinuxenabled)` in an install hook is a capability test, and `$(command -v cmake)` is the same fact written inline: the command word is a tool already on PATH, so nothing is hidden. The assignment form (`x=$(which sed)`) was already exempt; the inline form now is too, while `$(curl …)` still yields because that substitution does run fetched text.
-- **U011 compares a registry identity, not the artifact filename.** An npm lockfile stores the resolved tarball, so `registry.npmjs.org/@e/pi-ai/-/pi-ai-1.6.1.tgz` becoming `…-1.6.2.tgz` read as a repository move and fired on every version bump. A versioned artifact filename is cut before the identities are compared; a registry, org or path change still fires.
-- **H082 exempts a script the package's own tree ships.** The unattributed arm pairs a fetch with a later execution by order, so `fetch -o data.tar` in `prepare()` plus the project's own `python tools/package/desktop.py` in `build()` read as one chain. When the tree manifest lists the executed file, it came with the package and is not the payload; without a manifest the arm pairs exactly as before.
-
 ## [0.32.0] - 2026-11-26
 
 ### Added

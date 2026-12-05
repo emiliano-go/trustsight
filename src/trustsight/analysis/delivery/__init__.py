@@ -389,13 +389,6 @@ def edge_fetch_then_execute(ctx, add) -> None:
     scopes = ctx.scopes
     source_basenames = ctx.source_basenames
     heredoc_body = ctx.heredoc_body
-    # Files the package's own tree ships.  An execution of one of these is
-    # the project's build script, not a payload: `python tools/package/
-    # desktop.py` after a `fetch -o data.tar` in prepare() is ordinary
-    # packaging, and the unattributed arm cannot tell them apart by order
-    # alone (uniclipboard-git).  Only a manifest can say which is which, so
-    # without one the arm keeps its pairing.
-    committed = {str(name).lstrip("./") for name, _head in (ctx.tree_manifest or ())}
     fetched_by_fn, cloned_by_fn, pending_fetch = _collect_fetch_candidates(ctx)
 
     for i, line in enumerate(lines):
@@ -482,8 +475,6 @@ def edge_fetch_then_execute(ctx, add) -> None:
             # from a loop over a directory a fetch just filled) is exactly
             # the shape being paired, so it is not filtered out here.
             if base in source_basenames or base in _H072_BENIGN_EXEC:
-                continue
-            if path.lstrip("./") in committed or base in committed:
                 continue
             if _PKGDIR_LINE_RE.search(body):
                 continue

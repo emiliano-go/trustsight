@@ -22,51 +22,63 @@
     },
     "A011": {
       "changelog": "upstream-scan-lane",
+      "decided_in": "Unreleased",
       "promoted_in": "0.30.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "signal": "shipped hook/udev/install content in the L9 manifest; needs a corpus rate before it can score",
       "since": "0.28.9",
-      "status": "anergic"
+      "status": "promoted",
+      "weight": 0
     },
     "A012": {
       "changelog": "upstream-scan-lane",
+      "decided_in": "Unreleased",
       "promoted_in": "0.30.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "signal": "shipped hook/udev/install content in the L9 manifest; needs a corpus rate before it can score",
       "since": "0.28.9",
-      "status": "anergic"
+      "status": "promoted",
+      "weight": 0
     },
     "A013": {
       "changelog": "upstream-scan-lane",
+      "decided_in": "Unreleased",
       "promoted_in": "0.30.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "signal": "shipped hook/udev/install content in the L9 manifest; needs a corpus rate before it can score",
       "since": "0.28.9",
-      "status": "anergic"
+      "status": "promoted",
+      "weight": 0
     },
     "A014": {
       "changelog": "upstream-scan-lane",
+      "decided_in": "Unreleased",
       "promoted_in": "0.30.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "signal": "ELF metadata from an artifact/source archive; needs a corpus rate before it can score",
       "since": "0.28.9",
-      "status": "anergic"
+      "status": "promoted",
+      "weight": 0
     },
     "A015": {
       "changelog": "upstream-scan-lane",
+      "decided_in": "Unreleased",
       "promoted_in": "0.30.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "signal": "ELF metadata from an artifact/source archive; needs a corpus rate before it can score",
       "since": "0.28.9",
-      "status": "anergic"
+      "status": "promoted",
+      "weight": 0
     },
     "A016": {
       "changelog": "upstream-scan-lane",
+      "decided_in": "Unreleased",
       "promoted_in": "0.31.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "signal": "release-asset divergence; needs a corpus rate and a stable generated-file model",
       "since": "Unreleased",
-      "status": "anergic"
+      "status": "promoted",
+      "weight": 0
     },
     "C001": {
       "changelog": "c001-upstream-hash-corroboration",
@@ -85,11 +97,13 @@
     },
     "C035": {
       "changelog": "owned-namespace-occupancy",
+      "decided_in": "Unreleased",
       "promoted_in": "0.30.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "signal": "operator-owned namespace source mismatch; needs a corpus rate before it can score",
       "since": "Unreleased",
-      "status": "anergic"
+      "status": "promoted",
+      "weight": 0
     },
     "G015": {
       "changelog": "sleeper-adoption-campaign",
@@ -162,11 +176,13 @@
     },
     "H109": {
       "changelog": "secondary-source-execution",
+      "decided_in": "Unreleased",
       "promoted_in": "0.31.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "signal": "secondary-source execution; needs a benign corpus rate before it can score",
       "since": "Unreleased",
-      "status": "anergic"
+      "status": "promoted",
+      "weight": 0
     },
     "S011": {
       "changelog": "apoptosis-completion",

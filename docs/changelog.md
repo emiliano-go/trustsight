@@ -10,6 +10,10 @@
 - **U011 compares a registry identity, not the artifact filename.** An npm lockfile stores the resolved tarball, so `registry.npmjs.org/@e/pi-ai/-/pi-ai-1.6.1.tgz` becoming `…-1.6.2.tgz` read as a repository move and fired on every version bump. A versioned artifact filename is cut before the identities are compared; a registry, org or path change still fires.
 - **H082 exempts a script the package's own tree ships.** The unattributed arm pairs a fetch with a later execution by order, so `fetch -o data.tar` in `prepare()` plus the project's own `python tools/package/desktop.py` in `build()` read as one chain. When the tree manifest lists the executed file, it came with the package and is not the payload; without a manifest the arm pairs exactly as before.
 
+### Changed
+
+- **The weekly calibration of 07/12/2026 is decided.** A011, A012, A013, A014, A015, A016, C035 and H109 measured 0 live triggers that week (H109 fired once, on `nvdriver-git`) and stay report-only at weight 0 in the anergy ledger until a corpus rate exists; C001 keeps its conditional signed-baseline downgrade. G016 and S011 were already decided at weight 0.
+
 ## [0.32.0] - 2026-11-26
 
 ### Added

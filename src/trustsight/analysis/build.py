@@ -862,7 +862,13 @@ def _build_findings(diff_text, config, add, current_text=None, ctx=None) -> None
                 _OTHER_BUILD_FLAG_RE.search(body) is None
                 and is_trusted_path_append(body, "PATH", lines, i)
             )
-            if not trusted_path:
+            # A flag variable rewritten by filtering its own value
+            # (CFLAGS="$(sed -E 's/-flto//' <<<"$CFLAGS")") is build
+            # hygiene, not subversion: the same stand-down X024 applies.
+            _flag_filter = bool(re.search(
+                r"\b(CFLAGS|CXXFLAGS|LDFLAGS|MAKEFLAGS|RUSTFLAGS)\s*\+?=[\"']?\$\(\s*(?:sed|tr|awk|grep)\b[^)]*<<<\s*\"?\$?\{?\1\b",
+                body))
+            if not trusted_path and not _flag_filter:
                 med_found = True
     if high_found:
         add("H025", "Build Environment Subversion", "HIGH", "build",

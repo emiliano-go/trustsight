@@ -253,6 +253,20 @@ def _x024_is_trusted_build_value(body: str, match: re.Match,
     return False
 
 
+def _x024_is_mktemp_cleanup(body: str, match: re.Match, lines, index: int) -> bool:
+    """True for ``rm -rf "${var}"`` where *var* was assigned from
+    ``mktemp -d`` earlier in the same file (hermes-agent's _run wrapper:
+    ``home="$(mktemp -d "${srcdir}/home.XXXXXX")"`` ... ``rm -rf "${home}"``).
+    Deleting a temp dir the recipe itself just made, under $srcdir,
+    is cleanup, not an indirect sensitive assignment.
+    """
+    var = match.groupdict().get("x024var", "")
+    if not var or not re.search(r"\brm\s+-[a-zA-Z]*r[a-zA-Z]*f\b", body):
+        return False
+    pat = re.compile(r"(?<![\w$])" + re.escape(var) + r"\s*=\s*\"?\$\(\s*mktemp\s+-d\b")
+    return any(pat.search(l) for l in lines[:index])
+
+
 def _x024_is_flag_filter(body: str, match: re.Match) -> bool:
     """True when CFLAGS/LDFLAGS-like flags are rewritten from themselves.
 
@@ -265,7 +279,10 @@ def _x024_is_flag_filter(body: str, match: re.Match) -> bool:
     var = match.groupdict().get("x024var", "").upper()
     if var not in {"CFLAGS", "CXXFLAGS", "LDFLAGS", "MAKEFLAGS", "RUSTFLAGS"}:
         return False
-    value = _x024_assignment_value(body, match)
+    # The quoted form CFLAGS="$(sed ...)" opens with a quote, so the
+    # ^\$\( anchors below missed it and mistral-vibe's self-filtering
+    # sed pipeline still fired X024 (and H025 downstream).
+    value = _x024_assignment_value(body, match).lstrip("\"'")
     if not re.search(r"\$\{?" + re.escape(var) + r"\b", value, re.IGNORECASE):
         return False
     if re.search(_NETWORK_CLIENT, value, re.IGNORECASE):

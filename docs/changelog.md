@@ -2,6 +2,12 @@
 
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **MFP fixes from the 2026-12-11 watcher triage (158 alerts).** E002 no longer reads single-line or appended `sha256sums` arrays as encoded payloads (the stripper kept balanced-paren lines whole). `huggingface.co` and `media.githubusercontent.com` classify as known raw-hosting buckets instead of unknown. Novelty normalization strips bare versions (`-v2-`, tag segments) so routine bumps stop reading as first-seen URLs. U011 collapses per-artifact origin changes to one finding per destination host. X002 stands down on literal-default compiler words (`${CC:-cc}`) and `env -i` sanitized runners; X024 stands down on quoted self-filtering flag pipelines and `rm -rf` of a variable the recipe made with `mktemp -d` under `$srcdir`; H025 applies the same flag-filter stand-down. C025 stands down for prebuilt `-bin` recipes. H063 reports INFO when an epoch is introduced together with a `pkgver` move.
+
 ## [0.32.0] - 2026-11-26
 
 ### Added

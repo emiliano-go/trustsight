@@ -145,7 +145,7 @@ jobs:
     if: needs.classify.outputs.is_software_release == 'true'
     runs-on: ubuntu-latest
     container:
-      image: archlinux:latest@sha256:d4594bb2300cba11f41c2f27923eb56f63d9988909c402f9c95517d1e362c899
+      image: archlinux:latest@sha256:7ce4d7b3fadf988721f261c0905557907eaa30f6edc3ada279b0515cdfe567bc
       # The package check() runs the sandboxed suite, whose workers need an
       # unprivileged user namespace; Docker's default seccomp profile and
       # privilege set block it. The build is disposable and pkgbuild.yml uses

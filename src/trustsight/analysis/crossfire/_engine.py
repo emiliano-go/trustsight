@@ -13,7 +13,7 @@ from ._common import _DECEPTIVE_SPACE_RE, _FENCE_RE, _array_body_lines, _command
 from ._x01_x08 import (X001_RE, X002_SHAPES, X003_SHAPES, X004_SHAPES, X006_SHAPES,
                        X034_ARCHIVE_RE, X034_EXECUTOR_RE)
 from ._x09_x16 import X009_RE, X010_RE, X018_ASSEMBLED_RE, X011_WORD_RE, X011_STANDDOWN_RE, X012_RE, X013_RE, X013_STANDDOWN_RE, X014_RE, X014_STANDDOWN_RE, X015_RE, X018_RE, X019_RE, _DISTRO_INSTALL_RE, _X009_CLIENT_RE, _X016_CONSUMER_RE, _X016_FETCH_RE, _X016_KNOWN_EXECUTOR_RE, _consumer_after_override, _consumer_at, _x013_is_trusted_populate, _x013_is_trusted_registry, _x014_is_java_property
-from ._x17_x25 import X017_RE, X021_RE, X024_RE, _BUILD_MANIFEST_RE, _CONTENT_WRITE_VERB_RE, _HEREDOC_OPEN_RE, _MANIFEST_COMMAND_RE, _X017_FIND_RE, _X021_RUN_POSITIONAL_RE, _X021_SET_GLOB_RE, _X022_CONFIG_FLAG_RE, _X022_PAYLOAD_RE, _X022_WRITE_RE, _multiline_function_shadow_lines, _normalise_dest, _redirect_target, _x017_find_runs_a_script, _x024_is_benign_build_path, _x024_is_git_provenance, _x024_is_passthrough, _x024_is_test_pythonpath, _x024_is_trusted_loader_append, _x024_is_trusted_path_append, _x024_is_benign_path_suffix, _x024_is_trusted_build_value, _x024_is_flag_filter
+from ._x17_x25 import X017_RE, X021_RE, X024_RE, _BUILD_MANIFEST_RE, _CONTENT_WRITE_VERB_RE, _HEREDOC_OPEN_RE, _MANIFEST_COMMAND_RE, _X017_FIND_RE, _X021_RUN_POSITIONAL_RE, _X021_SET_GLOB_RE, _X022_CONFIG_FLAG_RE, _X022_PAYLOAD_RE, _X022_WRITE_RE, _multiline_function_shadow_lines, _normalise_dest, _redirect_target, _x017_find_runs_a_script, _x024_is_benign_build_path, _x024_is_git_provenance, _x024_is_mktemp_cleanup, _x024_is_passthrough, _x024_is_test_pythonpath, _x024_is_trusted_loader_append, _x024_is_trusted_path_append, _x024_is_benign_path_suffix, _x024_is_trusted_build_value, _x024_is_flag_filter
 
 __all__ = ['crossfire_techniques']
 
@@ -461,6 +461,16 @@ def crossfire_techniques(diff_text: str, current_text: str | None = None) -> dic
         if (index not in carried and index not in data_heredoc
                 and index not in array_data):
             for word in _command_words(body, resolvable, scalar_values):
+                # A literal-default compiler word ("${CC:-cc}") names a
+                # known tool with a fallback, not an indirect executor
+                # (wemeet-bin).  An `env -i ... "$@"` sanitized runner is
+                # the same shape in reverse: the command is an explicit
+                # argv the caller chose, run with a scrubbed environment
+                # (hermes-agent's _run wrapper), not a hidden name.
+                if re.fullmatch(r'"?\$\{(?:CC|CXX|CPP|LD|AR|RANLIB)(?::-?|-)[^}]*\}"?', word.strip()):
+                    continue
+                if re.match(r'^\s*(?:env\s+-i\b|"\$\{cc[^}]*\}"?\s)', body):
+                    continue
                 for shape, pattern in X002_SHAPES:
                     if pattern.match(word):
                         record("X002", line_no, shape, body.strip())
@@ -666,6 +676,7 @@ def crossfire_techniques(diff_text: str, current_text: str | None = None) -> dic
                 and not _x024_is_trusted_build_value(
                     x024_body, indirect, lines, index, scalar_values)
                 and not _x024_is_flag_filter(x024_body, indirect)
+                and not _x024_is_mktemp_cleanup(x024_body, indirect, lines, index)
                 and not _x024_is_trusted_path_append(
                     x024_body, indirect, lines, index)
                 and not _x024_is_trusted_loader_append(

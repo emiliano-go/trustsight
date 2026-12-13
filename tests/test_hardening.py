@@ -400,10 +400,9 @@ def test_a_flag_shaped_package_name_cannot_become_a_pacman_flag(monkeypatch):
         return _Result()
 
     monkeypatch.setattr(base.subprocess, "run", fake_run)
+    monkeypatch.setattr(base, "trusted_tool", lambda name: "/usr/bin/pacman")
     base._get_installed_version("-Qo")
-    from trustsight.subproc import trusted_tool
-
-    assert seen["argv"] == [trusted_tool("pacman"), "-Q", "--", "-Qo"]
+    assert seen["argv"] == ["/usr/bin/pacman", "-Q", "--", "-Qo"]
 
 
 def test_a_flag_shaped_version_never_reaches_vercmp(monkeypatch):

@@ -2,6 +2,7 @@
 
 import re
 import tomllib
+from functools import lru_cache
 
 from ._default_rules import DEFAULT_RULES, _SEMANTIC_FIELDS, SHIPPED_RULESET_VERSION
 from ._legacy_shipped_patterns import HISTORICAL_RULE_PATTERNS as _HISTORICAL_RULE_PATTERNS
@@ -122,6 +123,7 @@ def outdated_shipped_rules() -> list[str]:
             outdated.append(rid)
     return outdated
 
+@lru_cache(maxsize=1)
 def _shipped_rule_fields() -> dict[str, dict[str, str]]:
     """Parse the shipped rule blocks into ``{id: {field: value}}``."""
     parsed: dict[str, dict[str, str]] = {}

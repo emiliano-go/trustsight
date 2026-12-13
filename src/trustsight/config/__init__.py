@@ -1,5 +1,7 @@
 """config.py facade."""
 
+import contextlib as _contextlib
+import contextvars as _contextvars
 import copy
 import logging
 import os
@@ -194,6 +196,28 @@ def invalidate_config() -> None:
     _config_cache.clear()
 
 
+_stamp_memo_active: _contextvars.ContextVar[bool] = _contextvars.ContextVar(
+    "trustsight_config_stamp_memo", default=False)
+_stamp_cache: tuple[tuple[object, int, int, int], tuple] | None = None
+
+
+@_contextlib.contextmanager
+def config_stamp_memo():
+    """Memoise ``_config_stamp`` for one top-level scan.
+
+    A scan asks for the stamp ~40 times; outside a scan every call takes
+    a fresh ``scandir`` exactly as before, so a direct config edit (the
+    CLI, a test, an operator's editor) is visible to the next loader
+    call.  Inside a scan the memo key is the directory, the generation
+    and the directory's own stat.
+    """
+    token = _stamp_memo_active.set(True)
+    try:
+        yield
+    finally:
+        _stamp_memo_active.reset(token)
+
+
 def _config_stamp() -> tuple[object, int, tuple[tuple[str, int, int], ...]]:
     """The cache key: directory, generation, and every file's stamp.
 
@@ -207,6 +231,16 @@ def _config_stamp() -> tuple[object, int, tuple[tuple[str, int, int], ...]]:
     The directory is in the key so a process that switches ``CONFIG_DIR``
     (the harness, or a test) never reads another install's tables.
     """
+    global _stamp_cache
+    memo = _stamp_memo_active.get()
+    try:
+        dst = os.stat(CONFIG_DIR)
+        fast_key = (CONFIG_DIR, _config_generation, dst.st_mtime_ns, dst.st_size)
+    except OSError:
+        fast_key = None
+    if memo and fast_key is not None and _stamp_cache is not None \
+            and _stamp_cache[0] == fast_key:
+        return _stamp_cache[1]
     entries: list[tuple[str, int, int]] = []
     try:
         with os.scandir(CONFIG_DIR) as it:
@@ -219,7 +253,17 @@ def _config_stamp() -> tuple[object, int, tuple[tuple[str, int, int], ...]]:
     except OSError:
         pass
     entries.sort()
-    return CONFIG_DIR, _config_generation, tuple(entries)
+    stamp = (CONFIG_DIR, _config_generation, tuple(entries))
+    if memo and fast_key is not None:
+        # Recompute the fast key: generation may have moved during scandir.
+        try:
+            dst = os.stat(CONFIG_DIR)
+            now_key = (CONFIG_DIR, _config_generation, dst.st_mtime_ns, dst.st_size)
+        except OSError:
+            now_key = None
+        if now_key == fast_key:
+            _stamp_cache = (fast_key, stamp)
+    return stamp
 
 
 def _cached_config(name: str, build):

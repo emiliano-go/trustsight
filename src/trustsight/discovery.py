@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from typing import Optional
 
-from .subproc import minimal_env
+from .subproc import minimal_env, trusted_tool
 
 AUR_RPC_BASE = "https://aur.archlinux.org/rpc"
 log = logging.getLogger(__name__)
@@ -130,9 +130,13 @@ def _vercmp(v1: str, v2: str) -> int:
     if not (_VERSION_ARG_RE.match(v1) and _VERSION_ARG_RE.match(v2)):
         return _simple_vercmp(v1, v2)
 
+    vercmp = trusted_tool("vercmp")
+    if vercmp is None:
+        logging.warning("vercmp not found; falling back to string comparison")
+        return _simple_vercmp(v1, v2)
     try:
         result = subprocess.run(
-            ["vercmp", v1, v2], capture_output=True, text=True, check=False,
+            [vercmp, v1, v2], capture_output=True, text=True, check=False,
             timeout=30, env=minimal_env(),
         )
         if result.returncode != 0:
@@ -148,9 +152,16 @@ def _vercmp(v1: str, v2: str) -> int:
 def _run_pacman(args: list[str]) -> subprocess.CompletedProcess:
     """Run a pacman subcommand, or fail with a message instead of a bare
     FileNotFoundError when pacman is not on PATH (containers, non-Arch)."""
+    tool = trusted_tool(args[0])
+    if tool is None:
+        raise RuntimeError(
+            f"{args[0]} is required but was not found on PATH; install "
+            "pacman (Arch Linux) or run this command on an Arch system"
+        )
     try:
-        return subprocess.run(args, capture_output=True, text=True, check=False,
-                              timeout=30, env=minimal_env())
+        return subprocess.run([tool, *args[1:]], capture_output=True,
+                              text=True, check=False, timeout=30,
+                              env=minimal_env())
     except FileNotFoundError:
         raise RuntimeError(
             f"{args[0]} is required but was not found on PATH; install "

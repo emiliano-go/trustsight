@@ -4,6 +4,9 @@ from unittest.mock import patch, MagicMock
 import pytest
 
 import trustsight.discovery as _discovery_module
+from trustsight.subproc import trusted_tool
+
+PACMAN = trusted_tool("pacman")
 
 pytestmark = pytest.mark.skipif(
     not shutil.which("pacman"),
@@ -84,9 +87,9 @@ def test_get_installed_from_repo(mock_run):
     assert result == [("pkg-a", "1.0"), ("pkg-b", "2.0-1")]
     # first call: pacman -Sl
     # "--" ends option parsing: a repo name is data, never a flag.
-    assert mock_run.call_args_list[0][0][0][:4] == ["pacman", "-Sl", "--", "myrepo"]
+    assert mock_run.call_args_list[0][0][0][:4] == [PACMAN, "-Sl", "--", "myrepo"]
     # second call: pacman -Q
-    assert mock_run.call_args_list[1][0][0] == ["pacman", "-Q"]
+    assert mock_run.call_args_list[1][0][0] == [PACMAN, "-Q"]
 
 
 @patch("trustsight.discovery.subprocess.run")
@@ -125,7 +128,7 @@ def test_get_installed_foreign(mock_run):
     assert result == [("foreign-a", "3.0"), ("foreign-b", "4.5-2")]
     mock_run.assert_called_once()
     args = mock_run.call_args[0][0]
-    assert args == ["pacman", "-Qm"]
+    assert args == [PACMAN, "-Qm"]
 
 
 # --- get_local_repos_from_pacman_conf ---
@@ -428,7 +431,7 @@ def test_get_installed_from_repo_special_chars(mock_run):
     result = get_installed_from_repo("my-custom_repo+")
     assert result == [("pkg-foo", "1.0")]
     # first call uses pacman -Sl with the special-char repo name
-    assert mock_run.call_args_list[0][0][0][:4] == ["pacman", "-Sl", "--", "my-custom_repo+"]
+    assert mock_run.call_args_list[0][0][0][:4] == [PACMAN, "-Sl", "--", "my-custom_repo+"]
 
 
 def test_discover_packages_empty_repos_list():

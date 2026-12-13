@@ -674,7 +674,7 @@ def variable_table(lines: list[str], prefixes: frozenset[str]) -> dict[str, str]
     return dict(_variable_table_cached(tuple(lines), prefixes))
 
 
-def text_variable_table(text: str) -> dict[str, str]:
+def _text_variable_table_compute(text: str) -> tuple[tuple[str, str], ...]:
     """``name=value`` assignments anywhere in a whole recipe.
 
     The post-diff counterpart of :func:`variable_table`: a source URL is
@@ -692,7 +692,17 @@ def text_variable_table(text: str) -> dict[str, str]:
         if total > _MAX_TABLE_BYTES:
             break
         table[match.group(1)] = value
-    return table
+    return tuple(table.items())
+
+
+@lru_cache(maxsize=64)
+def _text_variable_table_cached(text: str) -> tuple[tuple[str, str], ...]:
+    return _text_variable_table_compute(text)
+
+
+def text_variable_table(text: str) -> dict[str, str]:
+    """Caller-owned copy of the cached compute (values are immutable strings)."""
+    return dict(_text_variable_table_cached(text))
 
 
 def resolve_text(value: str, table: dict[str, str]) -> str:

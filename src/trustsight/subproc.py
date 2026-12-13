@@ -21,8 +21,9 @@ the ``every child process gets an explicit environment`` gate).
 from __future__ import annotations
 
 import os
+import shutil
 
-__all__ = ["MINIMAL_ENV_KEYS", "minimal_env"]
+__all__ = ["MINIMAL_ENV_KEYS", "minimal_env", "trusted_tool"]
 
 #: The variables a child may legitimately need: how to find its binary, and
 #: the locale its output is parsed under.  Everything else is dropped -
@@ -46,3 +47,12 @@ def minimal_env() -> dict:
     env = {key: parent[key] for key in MINIMAL_ENV_KEYS if key in parent}
     env["PATH"] = TRUSTED_PATH
     return env
+
+
+def trusted_tool(name: str) -> str | None:
+    """Resolve *name* under :data:`TRUSTED_PATH` only, never the caller's PATH.
+
+    ``minimal_env`` already pins the child's PATH; resolving here too means
+    argv[0] is an absolute trusted path even if a call site forgets the env.
+    """
+    return shutil.which(name, path=TRUSTED_PATH)

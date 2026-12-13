@@ -264,7 +264,7 @@ def _x024_is_mktemp_cleanup(body: str, match: re.Match, lines, index: int) -> bo
     if not var or not re.search(r"\brm\s+-[a-zA-Z]*r[a-zA-Z]*f\b", body):
         return False
     pat = re.compile(r"(?<![\w$])" + re.escape(var) + r"\s*=\s*\"?\$\(\s*mktemp\s+-d\b")
-    return any(pat.search(l) for l in lines[:index])
+    return any(pat.search(line) for line in lines[:index])
 
 
 def _x024_is_flag_filter(body: str, match: re.Match) -> bool:

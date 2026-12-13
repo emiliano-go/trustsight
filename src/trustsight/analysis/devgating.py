@@ -120,7 +120,7 @@ def _added_lines(diff_text: str) -> list[str]:
     if not diff_text:
         return []
     doc = parse_diff_lines(split_lines(clamp_text(diff_text)))
-    return [l.content for l in doc.lines if l.side == "add" and not l.raw.startswith("+++")]
+    return [line.content for line in doc.lines if line.side == "add" and not line.raw.startswith("+++")]
 
 
 def _lines_of(diff_text: str, recipe_text: str | None) -> list[str]:
@@ -135,12 +135,12 @@ def _lines_of(diff_text: str, recipe_text: str | None) -> list[str]:
 def env_keyed_dormancy_finding(*, package_name, diff_text="", recipe_text=None):
     """H110: guarded by an unrelated environment fact, then a payload sink."""
     lines = _lines_of(diff_text, recipe_text)
-    guard = next((l.strip()[:160] for l in lines if _GUARD_RE.search(l)
-                  and not _BENIGN_GUARD_RE.search(l)), "")
+    guard = next((line.strip()[:160] for line in lines if _GUARD_RE.search(line)
+                  and not _BENIGN_GUARD_RE.search(line)), "")
     if not guard:
         return None
     # Sink must be nearby after the guard (same function-ish window).
-    idx = next(i for i, l in enumerate(lines) if l.strip()[:160] == guard)
+    idx = next(i for i, line in enumerate(lines) if line.strip()[:160] == guard)
     window = "\n".join(lines[idx:idx + 6])
     if not _SINK_RE.search(window):
         return None
@@ -156,7 +156,7 @@ def split_companion_finding(*, package_name, diff_text="", recipe_text=None):
     """H111: loader unpickles/executes a companion blob shipped as data."""
     lines = _lines_of(diff_text, recipe_text)
     text = "\n".join(lines)
-    loader = next((l.strip()[:160] for l in lines if _LOADER_RE.search(l)), "")
+    loader = next((line.strip()[:160] for line in lines if _LOADER_RE.search(line)), "")
     if not loader:
         return None
     # A blob companion must be visible somewhere: source line naming it, or
@@ -219,10 +219,10 @@ def mutable_store_fetch_finding(*, package_name, diff_text="", recipe_text=None)
 def credential_minting_finding(*, package_name, diff_text="", recipe_text=None, findings=()):
     """H114: credential-store read plus a mint/escalate call (extends H107)."""
     lines = _lines_of(diff_text, recipe_text)
-    cred = next((l.strip()[:160] for l in lines if _CRED_RE.search(l)), "")
+    cred = next((line.strip()[:160] for line in lines if _CRED_RE.search(line)), "")
     if not cred:
         return None
-    mint = next((l.strip()[:160] for l in lines if _MINT_RE.search(l)), "")
+    mint = next((line.strip()[:160] for line in lines if _MINT_RE.search(line)), "")
     egress = any(str(f.get("rule_id")) in {"H041", "H071", "R001", "H082", "H016"}
                  for f in findings if isinstance(f, dict))
     if not mint and not egress:

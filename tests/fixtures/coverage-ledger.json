@@ -331,13 +331,13 @@
       "weight": 0
     }
   },
-  "catalog_size": 327,
+  "catalog_size": 338,
   "corpus_content_sha256": "a4cbea4ef14029c97d7746e2be080a2e5c931502429ee261d974810b35f5cafc",
   "counts": {
     "adversarial_only": 17,
     "cold_only": 45,
-    "measured": 176,
-    "zero_fire": 89
+    "measured": 180,
+    "zero_fire": 96
   },
   "measured_at": "2026-11-02",
   "rules": {
@@ -724,6 +724,24 @@
       "state": "zero_fire",
       "strata": [],
       "uid": "TS-0310"
+    },
+    "A017": {
+      "benign_sources": [],
+      "benign_state": "zero_fire",
+      "benign_strata": [],
+      "disposition": null,
+      "expected_met": false,
+      "expected_strata": [],
+      "expected_strata_met": [],
+      "fires": 0,
+      "id": "A017",
+      "pseudo": false,
+      "reason": "no benign shape in the locked corpus yet; add a shape stratum, never a rule-targeted sample",
+      "series": "A",
+      "sources": {},
+      "state": "zero_fire",
+      "strata": [],
+      "uid": "TS-0324"
     },
     "C001": {
       "benign_sources": [
@@ -1714,7 +1732,6 @@
       "benign_state": "fire",
       "benign_strata": [
         "appimage_repack",
-        "bin_repack",
         "dependency_heavy",
         "dkms_kernel",
         "lang_deep",
@@ -1722,7 +1739,6 @@
         "large_electron",
         "maintainer_churn",
         "multi_client_fetch",
-        "persist_surface",
         "signed_sources",
         "source_patched",
         "vcs_git",
@@ -1732,17 +1748,16 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 58,
+      "fires": 43,
       "id": "C025",
       "pseudo": false,
       "reason": "",
       "series": "C",
       "sources": {
         "cold": {
-          "fires": 56,
+          "fires": 42,
           "strata": [
             "appimage_repack",
-            "bin_repack",
             "dependency_heavy",
             "dkms_kernel",
             "lang_deep",
@@ -1750,7 +1765,6 @@
             "large_electron",
             "maintainer_churn",
             "multi_client_fetch",
-            "persist_surface",
             "signed_sources",
             "source_patched",
             "vcs_git",
@@ -1758,14 +1772,13 @@
           ]
         },
         "malicious": {
-          "fires": 2,
+          "fires": 1,
           "strata": []
         }
       },
       "state": "measured",
       "strata": [
         "appimage_repack",
-        "bin_repack",
         "dependency_heavy",
         "dkms_kernel",
         "lang_deep",
@@ -1773,7 +1786,6 @@
         "large_electron",
         "maintainer_churn",
         "multi_client_fetch",
-        "persist_surface",
         "signed_sources",
         "source_patched",
         "vcs_git",
@@ -2494,7 +2506,6 @@
       "benign_state": "fire",
       "benign_strata": [
         "appimage_repack",
-        "autotools",
         "bin_repack",
         "data_fonts",
         "dependency_heavy",
@@ -2511,17 +2522,16 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 44,
+      "fires": 39,
       "id": "E002",
       "pseudo": false,
       "reason": "",
       "series": "E",
       "sources": {
         "cold": {
-          "fires": 43,
+          "fires": 38,
           "strata": [
             "appimage_repack",
-            "autotools",
             "bin_repack",
             "data_fonts",
             "dependency_heavy",
@@ -2543,7 +2553,6 @@
       "state": "measured",
       "strata": [
         "appimage_repack",
-        "autotools",
         "bin_repack",
         "data_fonts",
         "dependency_heavy",
@@ -2569,7 +2578,6 @@
         "dependency_heavy",
         "dkms_kernel",
         "lang_deep",
-        "lang_ecosystem",
         "large_electron",
         "maintainer_churn",
         "multi_client_fetch",
@@ -2581,21 +2589,20 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 39,
+      "fires": 37,
       "id": "E003",
       "pseudo": false,
       "reason": "",
       "series": "E",
       "sources": {
         "cold": {
-          "fires": 38,
+          "fires": 36,
           "strata": [
             "autotools",
             "bin_repack",
             "dependency_heavy",
             "dkms_kernel",
             "lang_deep",
-            "lang_ecosystem",
             "large_electron",
             "maintainer_churn",
             "multi_client_fetch",
@@ -2616,7 +2623,6 @@
         "dependency_heavy",
         "dkms_kernel",
         "lang_deep",
-        "lang_ecosystem",
         "large_electron",
         "maintainer_churn",
         "multi_client_fetch",
@@ -2993,6 +2999,42 @@
       "state": "zero_fire",
       "strata": [],
       "uid": "TS-0313"
+    },
+    "G017": {
+      "benign_sources": [],
+      "benign_state": "zero_fire",
+      "benign_strata": [],
+      "disposition": null,
+      "expected_met": false,
+      "expected_strata": [],
+      "expected_strata_met": [],
+      "fires": 0,
+      "id": "G017",
+      "pseudo": false,
+      "reason": "no benign shape in the locked corpus yet; add a shape stratum, never a rule-targeted sample",
+      "series": "G",
+      "sources": {},
+      "state": "zero_fire",
+      "strata": [],
+      "uid": "TS-0325"
+    },
+    "G018": {
+      "benign_sources": [],
+      "benign_state": "zero_fire",
+      "benign_strata": [],
+      "disposition": null,
+      "expected_met": false,
+      "expected_strata": [],
+      "expected_strata_met": [],
+      "fires": 0,
+      "id": "G018",
+      "pseudo": false,
+      "reason": "no benign shape in the locked corpus yet; add a shape stratum, never a rule-targeted sample",
+      "series": "G",
+      "sources": {},
+      "state": "zero_fire",
+      "strata": [],
+      "uid": "TS-0326"
     },
     "H001": {
       "benign_sources": [
@@ -4028,14 +4070,14 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 1067,
+      "fires": 1066,
       "id": "H027",
       "pseudo": false,
       "reason": "",
       "series": "H",
       "sources": {
         "cold": {
-          "fires": 1039,
+          "fires": 1038,
           "strata": [
             "appimage_repack",
             "autotools",
@@ -6915,6 +6957,210 @@
       ],
       "uid": "TS-0309"
     },
+    "H110": {
+      "benign_sources": [
+        "cold"
+      ],
+      "benign_state": "fire",
+      "benign_strata": [
+        "lang_ecosystem",
+        "source_patched"
+      ],
+      "disposition": null,
+      "expected_met": true,
+      "expected_strata": [],
+      "expected_strata_met": [],
+      "fires": 3,
+      "id": "H110",
+      "pseudo": false,
+      "reason": "",
+      "series": "H",
+      "sources": {
+        "cold": {
+          "fires": 3,
+          "strata": [
+            "lang_ecosystem",
+            "source_patched"
+          ]
+        }
+      },
+      "state": "measured",
+      "strata": [
+        "lang_ecosystem",
+        "source_patched"
+      ],
+      "uid": "TS-0316"
+    },
+    "H111": {
+      "benign_sources": [],
+      "benign_state": "zero_fire",
+      "benign_strata": [],
+      "disposition": null,
+      "expected_met": false,
+      "expected_strata": [],
+      "expected_strata_met": [],
+      "fires": 0,
+      "id": "H111",
+      "pseudo": false,
+      "reason": "no benign shape in the locked corpus yet; add a shape stratum, never a rule-targeted sample",
+      "series": "H",
+      "sources": {},
+      "state": "zero_fire",
+      "strata": [],
+      "uid": "TS-0317"
+    },
+    "H112": {
+      "benign_sources": [
+        "cold"
+      ],
+      "benign_state": "fire",
+      "benign_strata": [
+        "autotools",
+        "lang_deep",
+        "source_patched",
+        "vcs_git"
+      ],
+      "disposition": null,
+      "expected_met": true,
+      "expected_strata": [],
+      "expected_strata_met": [],
+      "fires": 8,
+      "id": "H112",
+      "pseudo": false,
+      "reason": "",
+      "series": "H",
+      "sources": {
+        "cold": {
+          "fires": 7,
+          "strata": [
+            "autotools",
+            "lang_deep",
+            "source_patched",
+            "vcs_git"
+          ]
+        },
+        "malicious": {
+          "fires": 1,
+          "strata": []
+        }
+      },
+      "state": "measured",
+      "strata": [
+        "autotools",
+        "lang_deep",
+        "source_patched",
+        "vcs_git"
+      ],
+      "uid": "TS-0318"
+    },
+    "H113": {
+      "benign_sources": [],
+      "benign_state": "zero_fire",
+      "benign_strata": [],
+      "disposition": null,
+      "expected_met": false,
+      "expected_strata": [],
+      "expected_strata_met": [],
+      "fires": 0,
+      "id": "H113",
+      "pseudo": false,
+      "reason": "no benign shape in the locked corpus yet; add a shape stratum, never a rule-targeted sample",
+      "series": "H",
+      "sources": {},
+      "state": "zero_fire",
+      "strata": [],
+      "uid": "TS-0319"
+    },
+    "H114": {
+      "benign_sources": [],
+      "benign_state": "zero_fire",
+      "benign_strata": [],
+      "disposition": null,
+      "expected_met": false,
+      "expected_strata": [],
+      "expected_strata_met": [],
+      "fires": 0,
+      "id": "H114",
+      "pseudo": false,
+      "reason": "no benign shape in the locked corpus yet; add a shape stratum, never a rule-targeted sample",
+      "series": "H",
+      "sources": {},
+      "state": "zero_fire",
+      "strata": [],
+      "uid": "TS-0320"
+    },
+    "H115": {
+      "benign_sources": [],
+      "benign_state": "zero_fire",
+      "benign_strata": [],
+      "disposition": null,
+      "expected_met": false,
+      "expected_strata": [],
+      "expected_strata_met": [],
+      "fires": 0,
+      "id": "H115",
+      "pseudo": false,
+      "reason": "no benign shape in the locked corpus yet; add a shape stratum, never a rule-targeted sample",
+      "series": "H",
+      "sources": {},
+      "state": "zero_fire",
+      "strata": [],
+      "uid": "TS-0321"
+    },
+    "H116": {
+      "benign_sources": [],
+      "benign_state": "malicious_only",
+      "benign_strata": [],
+      "disposition": null,
+      "expected_met": false,
+      "expected_strata": [],
+      "expected_strata_met": [],
+      "fires": 1,
+      "id": "H116",
+      "pseudo": false,
+      "reason": "",
+      "series": "H",
+      "sources": {
+        "malicious": {
+          "fires": 1,
+          "strata": []
+        }
+      },
+      "state": "measured",
+      "strata": [],
+      "uid": "TS-0322"
+    },
+    "H117": {
+      "benign_sources": [
+        "cold"
+      ],
+      "benign_state": "fire",
+      "benign_strata": [
+        "persist_surface"
+      ],
+      "disposition": null,
+      "expected_met": true,
+      "expected_strata": [],
+      "expected_strata_met": [],
+      "fires": 1,
+      "id": "H117",
+      "pseudo": false,
+      "reason": "",
+      "series": "H",
+      "sources": {
+        "cold": {
+          "fires": 1,
+          "strata": [
+            "persist_surface"
+          ]
+        }
+      },
+      "state": "measured",
+      "strata": [
+        "persist_surface"
+      ],
+      "uid": "TS-0323"
+    },
     "M001": {
       "benign_sources": [],
       "benign_state": "malicious_only",
@@ -6970,14 +7216,14 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 488,
+      "fires": 479,
       "id": "M002",
       "pseudo": false,
       "reason": "",
       "series": "M",
       "sources": {
         "cold": {
-          "fires": 485,
+          "fires": 476,
           "strata": [
             "appimage_repack",
             "autotools",
@@ -7050,14 +7296,14 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 300,
+      "fires": 298,
       "id": "M003",
       "pseudo": false,
       "reason": "",
       "series": "M",
       "sources": {
         "cold": {
-          "fires": 268,
+          "fires": 265,
           "strata": [
             "appimage_repack",
             "autotools",
@@ -7078,7 +7324,7 @@
           ]
         },
         "malicious": {
-          "fires": 32,
+          "fires": 33,
           "strata": []
         }
       },

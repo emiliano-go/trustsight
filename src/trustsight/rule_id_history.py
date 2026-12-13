@@ -44,8 +44,10 @@ ANCHOR_RULE_IDS: frozenset[str] = frozenset({
 #: retired id moves to :data:`RETIRED_RULE_IDS` and stays out of the freeze
 #: so its former id is never reused for a new rule.  H104 was admitted
 #: deliberately, after the freeze, for the placeholder signal; H109 is the
-#: campaign-gap admission for secondary-source execution.
-FROZEN_H_IDS = frozenset(f"H{n:03d}" for n in range(1, 110))
+#: campaign-gap admission for secondary-source execution. H110-H117 are the
+#: 12/12/2026 DevGating/GhostAction admission (environment-keyed dormancy,
+#: split companions, interpreter-start persistence, credential minting).
+FROZEN_H_IDS = frozenset(f"H{n:03d}" for n in range(1, 118))
 
 #: Retired H ids, mapped to the survivor that now carries their detection
 #: **Empty on purpose**: the overlap audit has been

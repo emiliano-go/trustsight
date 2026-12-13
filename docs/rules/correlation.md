@@ -83,6 +83,9 @@ The rules that make up this category are listed below, each with the series that
 | [G014](#g014) | Shared Adoption Window | HIGH |
 | [G015](#g015) | Sleeper Adoption Campaign | MEDIUM |
 | [G016](#g016) | Account Blast Radius | INFO |
+| [G017](#g017) | Cross-Package Conditional Pairing | - |
+| [G018](#g018) | Token-Worm Burst Window | - |
+| [H115](#h115) | Probe-Then-Revert Shape | - |
 <!-- /generated: page-index -->
 
 ### G001: Shared Gained Host {#g001}
@@ -307,6 +310,18 @@ X." It does not say the account is compromised. The biological analogue is
 bystander activation, where cytokine exposure activates nearby cells without
 direct antigen recognition; unregulated, that response is harmful, which is
 why G016 stays report-only.
+
+### H115: Probe-Then-Revert Shape {#h115}
+
+- **Condition:** Cycle lane: a package gained a stealer-shaped CI-workflow or postinstall change and a later commit reverted it clean, so the branch looks untouched. Added 12/12/2026 for GhostAction and the November 2026 GitHub-token worm, which probed write access with a `docs: dependency audit notes` PR and then reverted. A single diff cannot show a revert, so this rule fires only in the cycle correlation pass.
+
+### G017: Cross-Package Conditional Pairing {#g017}
+
+- **Condition:** Two packages from different maintainers, linked to each other, where one carries an opaque companion blob and the other carries the loader that consumes it; neither scores alone, the pair does. Added 12/12/2026 for DevGating, whose two halves - payload-as-config in one account's package, unpickling code in another's - share no host, literal or payload signal for G002/G012/G013 to join on. Complementarity, not similarity, is the join.
+
+### G018: Token-Worm Burst Window {#g018}
+
+- **Condition:** At least three packages from at least two unrelated maintainers gain the same stealer shape (CI workflow or postinstall credential theft) within a 24-hour window. Added 12/12/2026 for the November 2026 GitHub-token worm (4,837 compromised accounts, 61,764 probe PRs) and October's GhostAction. Slow, unrelated adoptions of similar packaging do not meet the window.
 
 ## Interpretation
 

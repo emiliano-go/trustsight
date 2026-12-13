@@ -131,6 +131,7 @@ The rules that make up this category are listed below, each with the series that
 | [A014](#a014) | Unsafe ELF Runpath | HIGH |
 | [A015](#a015) | Packed Or Encrypted ELF Section | MEDIUM |
 | [A016](#a016) | Release Asset Diverges From Its Tag | HIGH |
+| [A017](#a017) | eBPF Kernel-Load Capable Artifact | - |
 <!-- /generated: page-index -->
 
 ### A001: Setuid File In Artifact {#a001}
@@ -308,6 +309,10 @@ inspection; weight 0 (anergic) until calibrated.
 This is the upstream lane's xz 5.6.x shape: the release tarball carried automake fragments that did not exist in the tag. Automatic forge archives are generated from the tree and cannot diverge this way, so they are out of scope.
 
 Generated files (`configure`, `Makefile.in`, `aclocal.m4`, `config.h.in`, objects, `.deps`) and `export-ignore` paths are ignored. An unresolved tag, an unreachable host, a weak checksum or a capped inventory is an existing W-rule boundary, never a clean result.
+
+### A017: eBPF Kernel-Load Capable Artifact {#a017}
+
+- **Condition:** The built artifact ships a hook, unit or script that *loads* a program into the kernel (`bpftool prog load`, `tc filter add ... bpf`, XDP attach, a bpffs pin path), beyond merely containing an eBPF object (A008). Added 12/12/2026 for the GhostMap rootkit, which blinds user-space by manipulating kernel data. Legitimate tracing tools from established maintainers are the expected false-positive class.
 
 ## Interpretation
 

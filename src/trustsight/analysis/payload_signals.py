@@ -35,7 +35,7 @@ __all__ = [
 #: them would turn ordinary ecosystem churn into a campaign.
 SHARED_PAYLOAD_RULES = frozenset({
     "R001", "R002", "R003", "R008", "X011", "X017",
-    "H017", "H035", "H041", "H075", "H090",
+    "H017", "H035", "H041", "H075", "H090", "H110", "H111", "H113", "H114", "H117",
     "C016", "C032",
     "S001", "S002", "S003", "S004", "S005", "S006", "S007", "S008",
 })

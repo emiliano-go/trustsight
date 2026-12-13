@@ -71,6 +71,10 @@ The rules that make up this category are listed below, each with the series that
 | [H094](#h094) | Unread Script Executed During Packaging | HIGH |
 | [H107](#h107) | Credential Store Access With Egress | HIGH |
 | [H109](#h109) | Build Helper Executed From A Secondary Source | HIGH |
+| [H111](#h111) | Split Companion Gating | - |
+| [H113](#h113) | Mutable-Store Or No-URL Fetch | - |
+| [H114](#h114) | Credential Minting Reach | - |
+| [H117](#h117) | In-Memory Execution Sink | - |
 | [R001](#r001) | Remote Script Execution | CRITICAL |
 | [R002](#r002) | Wget Pipe to Shell | CRITICAL |
 | [R008](#r008) | Unexpected File Download | HIGH |
@@ -671,6 +675,22 @@ without any egress must stay quiet.
 The 2025 CHAOS RAT packages used this shape: an otherwise ordinary recipe added a patch repository under the uploader's account and ran a helper from that checkout. H105 catches the same act after an ownership change; this rule catches a new or unchanged package where the secondary source is the only unusual input.
 
 A patch repository under the upstream's own org is still primary. Executing a helper from the primary source, applying a patch as data, and running a script from a checksum-pinned archive are ordinary packaging.
+
+### H111: Split Companion Gating {#h111}
+
+- **Condition:** A deserialisation loader (`pickle.load`, `marshal.load`, `torch.load`) consumes an opaque companion data file shipped as configuration, alongside a fetch/exec sink. Added 12/12/2026: DevGating split the payload across two packages from two accounts, the blob in one package's `default.config` and the unpickling code in another. Loading the package's own model file with no sink in the change is ordinary.
+
+### H113: Mutable-Store Or No-URL Fetch {#h113}
+
+- **Condition:** Content is fetched from a mutable JSON/paste store (`npoint.io`, pastebin-style hosts) or a bare IP-literal host, where the operator can rewrite the content at any time and no checksum pins it. Severity rises when the fetched content is executed or decoded in the same step. Added 12/12/2026 for DevGating's npoint.io stage-2 and the November 2026 token-worm's raw-IP exfiltration.
+
+### H114: Credential Minting Reach {#h114}
+
+- **Condition:** A build or install step reads a credential store (`~/.aws`, gcloud config, `gh auth token`, cloud env secrets) and also calls a mint/escalate API (`create-access-key`, assume-role, federated token), or the same change has network egress. Extends H107 with the minting reach seen in the November 2026 GitHub-token worm, where stolen secrets were traded for fresh cloud keys that outlive the run. Reading a package's own configuration with no mint and no egress is not this rule.
+
+### H117: In-Memory Execution Sink {#h117}
+
+- **Condition:** Code is executed without an on-disk file: `memfd_create`, `ctypes.CDLL` on an anonymous descriptor, `dlopen` of a reconstructed blob, an eBPF program load, or an interpreter `-c` invocation of decoded code. Added 12/12/2026 for DevGating's in-memory Python execution and GhostMap's eBPF loading. The companion reconstruction rules (H068/H069) describe how the code was rebuilt; this rule names the sink.
 
 ## Interpretation
 

@@ -25,6 +25,7 @@ exactly one category page; this catalog only points at it.
 | [A014](artifact.md#a014) | Unsafe ELF Runpath | Artifact | HIGH | [Artifact](artifact.md) |
 | [A015](artifact.md#a015) | Packed Or Encrypted ELF Section | Artifact | MEDIUM | [Artifact](artifact.md) |
 | [A016](artifact.md#a016) | Release Asset Diverges From Its Tag | Artifact | HIGH | [Artifact](artifact.md) |
+| [A017](artifact.md#a017) | eBPF Kernel-Load Capable Artifact | Artifact | - | [Artifact](artifact.md) |
 | [C001](integrity.md#c001) | Checksum Changed Without Source Change With Stable Version | Integrity-change | HIGH | [Integrity and Verification](integrity.md) |
 | [C002](integrity.md#c002) | Checksum Updated With Version Bump | Integrity-change | INFO | [Integrity and Verification](integrity.md) |
 | [C003](integrity.md#c003) | Source URL Changed Without Version Bump | Integrity-change | INFO | [Integrity and Verification](integrity.md) |
@@ -85,6 +86,8 @@ exactly one category page; this catalog only points at it.
 | [G014](correlation.md#g014) | Shared Adoption Window | Correlation | HIGH | [Correlation](correlation.md) |
 | [G015](correlation.md#g015) | Sleeper Adoption Campaign | Correlation | MEDIUM | [Correlation](correlation.md) |
 | [G016](correlation.md#g016) | Account Blast Radius | Correlation | INFO | [Correlation](correlation.md) |
+| [G017](correlation.md#g017) | Cross-Package Conditional Pairing | Correlation | - | [Correlation](correlation.md) |
+| [G018](correlation.md#g018) | Token-Worm Burst Window | Correlation | - | [Correlation](correlation.md) |
 | [H001](integrity.md#h001) | Checksum Disabled | Heuristic | HIGH | [Integrity and Verification](integrity.md) |
 | [H002](integrity.md#h002) | Checksum Emptied | Heuristic | HIGH | [Integrity and Verification](integrity.md) |
 | [H003](fetch-and-execution.md#h003) | Insecure Download Protocol | Heuristic | LOW | [Fetch and Execution](fetch-and-execution.md) |
@@ -194,6 +197,14 @@ exactly one category page; this catalog only points at it.
 | [H107](fetch-and-execution.md#h107) | Credential Store Access With Egress | Heuristic | HIGH | [Fetch and Execution](fetch-and-execution.md) |
 | [H108](install-and-persist.md#h108) | Service Or Cron Enable Command | Heuristic | HIGH | [Install and Persistence](install-and-persist.md) |
 | [H109](fetch-and-execution.md#h109) | Build Helper Executed From A Secondary Source | Heuristic | HIGH | [Fetch and Execution](fetch-and-execution.md) |
+| [H110](deception.md#h110) | Environment-Keyed Dormancy | Heuristic | - | [Deception and Anti-Analysis](deception.md) |
+| [H111](fetch-and-execution.md#h111) | Split Companion Gating | Heuristic | - | [Fetch and Execution](fetch-and-execution.md) |
+| [H112](install-and-persist.md#h112) | Interpreter-Start Persistence | Heuristic | - | [Install and Persistence](install-and-persist.md) |
+| [H113](fetch-and-execution.md#h113) | Mutable-Store Or No-URL Fetch | Heuristic | - | [Fetch and Execution](fetch-and-execution.md) |
+| [H114](fetch-and-execution.md#h114) | Credential Minting Reach | Heuristic | - | [Fetch and Execution](fetch-and-execution.md) |
+| [H115](correlation.md#h115) | Probe-Then-Revert Shape | Heuristic | - | [Correlation](correlation.md) |
+| [H116](deception.md#h116) | Anti-Sandbox Absence Check | Heuristic | - | [Deception and Anti-Analysis](deception.md) |
+| [H117](fetch-and-execution.md#h117) | In-Memory Execution Sink | Heuristic | - | [Fetch and Execution](fetch-and-execution.md) |
 | [M001](meta.md#m001) | Claim Contradicted By Structure | Meta | HIGH | [Meta and Confluence](meta.md) |
 | [M002](meta.md#m002) | Weak Signal Across Layers | Meta | MEDIUM | [Meta and Confluence](meta.md) |
 | [M003](meta.md#m003) | Composition Not Owned Elsewhere | Meta | MEDIUM | [Meta and Confluence](meta.md) |

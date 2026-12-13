@@ -59,6 +59,7 @@ NOEXTRACT_SUPPRESSED = "noextract_suppressed"
 BINARY_METADATA = "binary_metadata"
 PARTIAL_HUNK = "partial_hunk"
 PARTIAL_FILE_ANALYSIS = "partial_file_analysis"
+ENVIRONMENT_KEYED = "environment_keyed"
 
 GAPS = (
     DIFF_TRUNCATED,
@@ -80,6 +81,7 @@ GAPS = (
     STAGE_DEGRADED,
     HISTORY_TRUNCATED,
     NOEXTRACT_SUPPRESSED,
+    ENVIRONMENT_KEYED,
 )
 
 GAP_REASONS = {
@@ -106,6 +108,10 @@ GAP_REASONS = {
     TREE_NOT_ANALYZED: (
         "the repository file manifest was unavailable, so only the PKGBUILD "
         "was examined"
+    ),
+    ENVIRONMENT_KEYED: (
+        "a payload path is gated on the analysis environment, so a "
+        "sandbox that lacks the gate condition does not exercise it"
     ),
     UPSTREAM_MANIFEST_INCOMPLETE: (
         "a committed dependency manifest was larger than the read budget, or "
@@ -486,6 +492,7 @@ class CoverageSignals:
     partial_hunks: int = 0
     partial_files: list[str] | None = None
     upstream_manifest_incomplete: bool = False
+    environment_keyed: bool = False
 
 
 def gaps_from(signals: "CoverageSignals") -> list[str]:
@@ -541,6 +548,8 @@ def gaps_from(signals: "CoverageSignals") -> list[str]:
     # as "this package gained nothing".
     if signals.upstream_manifest_incomplete:
         gaps.append(UPSTREAM_MANIFEST_INCOMPLETE)
+    if signals.environment_keyed:
+        gaps.append(ENVIRONMENT_KEYED)
     if signals.unpinned_build_deps:
         gaps.append(UNPINNED_BUILD_DEPS)
     # Only a walk cut short by a ceiling, or one that could not analyse a
@@ -735,6 +744,10 @@ GAP_INCONCLUSIVE_REASONS = {
         "as whole scripts"
     ),
     LINE_TRUNCATED: "line truncated: payload may be hidden",
+    ENVIRONMENT_KEYED: (
+        "environment-keyed payload path: the sandbox does not exercise "
+        "the gated branch, payload may be hidden"
+    ),
     TREE_NOT_ANALYZED: "repository files not examined: payload may be hidden",
     COMPANION_TRUNCATED: (
         "a committed file the recipe runs was not read in full: payload may "

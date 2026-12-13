@@ -708,7 +708,15 @@ def addendum4_findings(diff_text, scope_doc, pre, post, source_changes,
     gained_options = array_diff(
         pre.arrays.get("options", ()), post.arrays.get("options", ())).gained
     hardening = sorted(set(gained_options) & _HARDENING_OPTIONS)
-    if hardening:
+    # A prebuilt (-bin) recipe ships upstream binaries: !strip/!debug
+    # there describes the artifact, not a build the recipe hardened
+    # away (ztty).  Only charge recipes that compile something.
+    _pkgname = ""
+    try:
+        _pkgname = str(post.scalars.get("pkgname", "") or "")
+    except Exception:
+        _pkgname = ""
+    if hardening and not _pkgname.rstrip("\"'").endswith(("-bin", "_bin")):
         add("C025", "Hardening Option Disabled", "LOW", "build",
             "options gained hardening-disabling entries: "
             + ", ".join(hardening),

@@ -31,6 +31,12 @@ from .schema import NoveltyContext
 _VERSION_RE = re.compile(r"\d{1,32}+(?:\.\d{1,32}+){1,8}")
 _HASH_RE = re.compile(r"(?<=[./])[a-f0-9]{7,64}(?=[./]|$)", re.IGNORECASE)
 _DATE_RE = re.compile(r"\d{4}[-_]\d{2}[-_]\d{2}")
+# A bare version in a path segment or file name (llavon-ime-v2-250m-...
+# .gguf, model-Q4_K_M.gguf style names, pkg-3.tar.gz): a single number
+# or an optional-v number followed by -, _ or a file extension.  The
+# dotted _VERSION_RE misses these, so every model-file rename read as a
+# first-seen URL.
+_BARE_VERSION_RE = re.compile(r"(?<=[/-])(v?)\d{1,32}+(?=[-_.])", re.IGNORECASE)
 
 
 _URL_HOST_RE = re.compile(r"\A([a-z][\w+.-]*://)([^/?#]*)", re.IGNORECASE)
@@ -62,6 +68,7 @@ def normalize_url(url: str) -> str:
     n = _VERSION_RE.sub("0", n)
     n = _HASH_RE.sub("HASH", n)
     n = _DATE_RE.sub("DATE", n)
+    n = _BARE_VERSION_RE.sub(lambda m: (m.group(1) or "") + "0", n)
     # `rstrip`, not `/+$`: the regex was quadratic on a run of
     # slashes - it matched them all, failed the anchor, and gave
     # one back at a time, costing 596ms on an 8 KiB line. The

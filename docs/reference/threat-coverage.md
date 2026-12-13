@@ -25,6 +25,7 @@ claim of complete coverage.
 | A014 | Unsafe ELF Runpath | artifact |  | artifact |  | HIGH | 0 (anergic) | CWE-506 | calibration |
 | A015 | Packed Or Encrypted ELF Section | artifact |  | artifact |  | MEDIUM | 0 (anergic) | CWE-506 | calibration |
 | A016 | Release Asset Diverges From Its Tag | artifact |  | artifact |  | HIGH | 0 (anergic) | CWE-506 | calibration |
+| A017 | eBPF Kernel-Load Capable Artifact |  |  | artifact |  | None | 0 | CWE-506 |  |
 | C001 | Checksum Changed Without Source Change With Stable Version |  |  | integrity | L1 | HIGH | 25 | CWE-354 |  |
 | C002 | Checksum Updated With Version Bump |  |  | integrity | L1 | INFO | 0 | CWE-354 |  |
 | C003 | Source URL Changed Without Version Bump |  |  | integrity | L1 | INFO | 0 | CWE-354 |  |
@@ -85,6 +86,8 @@ claim of complete coverage.
 | G014 | Shared Adoption Window | correlation |  | correlation | L8 | HIGH | 25 | CWE-506 |  |
 | G015 | Sleeper Adoption Campaign | correlation |  | correlation | L8 | MEDIUM | 0 | CWE-506 | calibration |
 | G016 | Account Blast Radius | correlation |  | correlation | L8 | INFO | 0 (anergic) | CWE-506 | calibration |
+| G017 | Cross-Package Conditional Pairing |  |  | correlation | L8 | None | 0 | CWE-506 |  |
+| G018 | Token-Worm Burst Window |  |  | correlation | L8 | None | 0 | CWE-506 |  |
 | H001 | Checksum Disabled | integrity |  | integrity | L5 | HIGH | 25 | CWE-354 |  |
 | H002 | Checksum Emptied | integrity |  | integrity | L5 | HIGH | 25 | CWE-354 |  |
 | H003 | Insecure Download Protocol | integrity |  | fetch-and-execution | L5 | LOW | 5 | CWE-94 |  |
@@ -194,6 +197,14 @@ claim of complete coverage.
 | H107 | Credential Store Access With Egress | exfil | exfil | fetch-and-execution | L5 | HIGH | 25 | CWE-94 |  |
 | H108 | Service Or Cron Enable Command | persistence | persistence | install-and-persist | L5 | HIGH | 25 | CWE-506 |  |
 | H109 | Build Helper Executed From A Secondary Source | execution |  | fetch-and-execution | L5 | HIGH | 0 (anergic) | CWE-94 | calibration |
+| H110 | Environment-Keyed Dormancy |  |  | deception | L5 | None | 0 | CWE-506 |  |
+| H111 | Split Companion Gating |  |  | fetch-and-execution | L5 | None | 0 | CWE-94 |  |
+| H112 | Interpreter-Start Persistence |  |  | install-and-persist | L5 | None | 0 | CWE-506 |  |
+| H113 | Mutable-Store Or No-URL Fetch |  |  | fetch-and-execution | L5 | None | 0 | CWE-94 |  |
+| H114 | Credential Minting Reach |  |  | fetch-and-execution | L5 | None | 0 | CWE-94 |  |
+| H115 | Probe-Then-Revert Shape |  |  | correlation | L5 | None | 0 | CWE-506 |  |
+| H116 | Anti-Sandbox Absence Check |  |  | deception | L5 | None | 0 | CWE-506 |  |
+| H117 | In-Memory Execution Sink |  |  | fetch-and-execution | L5 | None | 0 | CWE-94 |  |
 | M001 | Claim Contradicted By Structure | meta |  | meta |  | HIGH | 25 | CWE-693 |  |
 | M002 | Weak Signal Across Layers | meta |  | meta |  | MEDIUM | 15 | CWE-693 |  |
 | M003 | Composition Not Owned Elsewhere | meta |  | meta |  | MEDIUM | 15 | CWE-693 |  |

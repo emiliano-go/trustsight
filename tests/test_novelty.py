@@ -518,3 +518,14 @@ def test_typosquat_popularity_path_keeps_a_three_char_floor():
         "ya", candidates=candidates, self_popularity=0) is None
     assert package_typosquat_match(
         "yau", candidates=candidates, self_popularity=0) == ("yay", "plain")
+
+
+def test_normalize_url_strips_bare_versions():
+    from trustsight.novelty import normalize_url
+
+    a = normalize_url("https://github.com/o/hihat/archive/refs/tags/2.6.0.tar.gz")
+    b = normalize_url("https://github.com/o/hihat/archive/refs/tags/2.7.0.tar.gz")
+    assert a == b
+    c = normalize_url("https://huggingface.co/u/llavon-ime-v2-250m/resolve/main/m.gguf")
+    d = normalize_url("https://huggingface.co/u/llavon-ime-v3-250m/resolve/main/m.gguf")
+    assert c == d

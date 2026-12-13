@@ -87,6 +87,10 @@ See [A015: Packed Or Encrypted ELF Section](../../rules/artifact.md#a015).
 
 See [A016: Release Asset Diverges From Its Tag](../../rules/artifact.md#a016).
 
+### A017 {#a017}
+
+See [A017: eBPF Kernel-Load Capable Artifact](../../rules/artifact.md#a017).
+
 ### C001 {#c001}
 
 See [C001: Checksum Changed Without Source Change With Stable Version](../../rules/integrity.md#c001).
@@ -326,6 +330,14 @@ See [G015: Sleeper Adoption Campaign](../../rules/correlation.md#g015).
 ### G016 {#g016}
 
 See [G016: Account Blast Radius](../../rules/correlation.md#g016).
+
+### G017 {#g017}
+
+See [G017: Cross-Package Conditional Pairing](../../rules/correlation.md#g017).
+
+### G018 {#g018}
+
+See [G018: Token-Worm Burst Window](../../rules/correlation.md#g018).
 
 ### H001 {#h001}
 
@@ -762,6 +774,38 @@ See [H108: Service Or Cron Enable Command](../../rules/install-and-persist.md#h1
 ### H109 {#h109}
 
 See [H109: Build Helper Executed From A Secondary Source](../../rules/fetch-and-execution.md#h109).
+
+### H110 {#h110}
+
+See [H110: Environment-Keyed Dormancy](../../rules/deception.md#h110).
+
+### H111 {#h111}
+
+See [H111: Split Companion Gating](../../rules/fetch-and-execution.md#h111).
+
+### H112 {#h112}
+
+See [H112: Interpreter-Start Persistence](../../rules/install-and-persist.md#h112).
+
+### H113 {#h113}
+
+See [H113: Mutable-Store Or No-URL Fetch](../../rules/fetch-and-execution.md#h113).
+
+### H114 {#h114}
+
+See [H114: Credential Minting Reach](../../rules/fetch-and-execution.md#h114).
+
+### H115 {#h115}
+
+See [H115: Probe-Then-Revert Shape](../../rules/correlation.md#h115).
+
+### H116 {#h116}
+
+See [H116: Anti-Sandbox Absence Check](../../rules/deception.md#h116).
+
+### H117 {#h117}
+
+See [H117: In-Memory Execution Sink](../../rules/fetch-and-execution.md#h117).
 
 ### M001 {#m001}
 

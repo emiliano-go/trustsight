@@ -1,15 +1,15 @@
 {
   "calibration": {
-    "benign_above_threshold_pct": 6.6,
+    "benign_above_threshold_pct": 6.5,
     "benign_p95": 30,
-    "benign_zero_rate_pct": 76.1,
+    "benign_zero_rate_pct": 76.3,
     "corpus_diffs": 8393,
     "labelled_fixtures": 213,
     "malicious_minimum": 20,
     "malicious_p5": 40,
-    "ruleset_trigger_rate_pct": 28.3,
+    "ruleset_trigger_rate_pct": 28.2,
     "separation_margin": 10,
-    "threshold_percentile": 93.4
+    "threshold_percentile": 93.5
   },
   "doc_claims": {
     "README.md": [
@@ -99,8 +99,8 @@
     "source_urls": 195023
   },
   "tests": {
-    "count": 9913,
-    "files": 304
+    "count": 9977,
+    "files": 305
   },
   "benign_zero_rate_pct": 76.0,
   "benign_above_threshold_pct": 6.7,

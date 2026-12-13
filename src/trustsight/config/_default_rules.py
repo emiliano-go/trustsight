@@ -804,6 +804,15 @@ domains = [
 [raw_hosting]
 domains = [
     "raw.githubusercontent.com",
+    # GitHub LFS media host: serves the same repo content as
+    # raw.githubusercontent.com for large files (python-lerobot test
+    # fixtures).  Classifying it unknown charged SOURCE_BUCKET on
+    # official-hosted LFS objects.
+    "media.githubusercontent.com",
+    # Hugging Face model/data hosting: user-uploaded content like raw
+    # hosting, not a project-owned release host, but a known bucket.
+    # Unknown it charged SOURCE_BUCKET on every HF-sourced package.
+    "huggingface.co",
     "pastebin.com",
     "gist.github.com",
     "paste.ee",

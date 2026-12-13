@@ -195,10 +195,23 @@ def upstream_manifest_findings(
                     file=path, hosts=_names(fresh),
                     added=_names(manifest.added))
 
+        # Collapse per-artifact origin changes to one finding per
+        # (manifest, destination host): a lockfile version bump across
+        # the ~25 @rollup/* platform artifacts of one package emitted
+        # 25 U011 findings and scored 100 for a same-host bump
+        # (sciverse).  The host is what the rule actually claims changed.
+        _u011: dict[str, list[str]] = {}
         for change in manifest.origin_changes:
+            _dest = change.rsplit("->", 1)[-1].strip()
+            _host = _dest.split("/", 1)[0] if "/" in _dest else _dest
+            _u011.setdefault(_host, []).append(change)
+        for _host, _changes in _u011.items():
+            _change = _changes[0]
+            if len(_changes) > 1:
+                _change = f"{_changes[0]} (+{len(_changes) - 1} more for {_host})"
             add("U011", "Upstream Origin Changed", "MEDIUM",
-                "dependency-manifest", f"{path}: {change}",
-                file=path, change=change)
+                "dependency-manifest", f"{path}: {_change}",
+                file=path, change=_change)
 
         if manifest.integrity_changes or (
                 manifest.status == "removed" and _is_lockfile(path)):

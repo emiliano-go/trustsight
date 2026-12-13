@@ -14,6 +14,7 @@ is lexical, not a shell: it resolves nothing and never executes anything.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 #: Commands whose arguments are themselves a command word.  ``sudo -u user``
 #: and ``timeout 5`` are handled by the argument-skipping in
@@ -335,8 +336,8 @@ def _substitution_bodies(body: str):
         index += 1
 
 
-def command_starts(body: str, *, recurse: bool = True,
-                   _depth: int = 4):
+def _command_starts_compute(body: str, *, recurse: bool = True,
+                            _depth: int = 4):
     """Yield ``(word, tail)`` for each command position in *body*.
 
     A command word is not always the first token: assignments, wrappers
@@ -358,3 +359,16 @@ def command_starts(body: str, *, recurse: bool = True,
         for inner in _substitution_bodies(body):
             yield from command_starts(inner, recurse=recurse,
                                       _depth=_depth - 1)
+
+
+@lru_cache(maxsize=4096)
+def _command_starts_cached(body: str, recurse: bool,
+                           _depth: int) -> tuple:
+    return tuple(_command_starts_compute(body, recurse=recurse,
+                                         _depth=_depth))
+
+
+def command_starts(body: str, *, recurse: bool = True,
+                   _depth: int = 4):
+    """Cached wrapper: rules re-ask for the same lines many times per scan."""
+    yield from _command_starts_cached(body, recurse, _depth)

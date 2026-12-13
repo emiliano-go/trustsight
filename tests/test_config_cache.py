@@ -123,6 +123,18 @@ def test_structural_skip_callback_is_replayed(tmp_path, monkeypatch):
     assert again == seen
 
 
+def test_stamp_is_memoised_inside_a_scan_only(tmp_path, monkeypatch):
+    _cfg_dirs(tmp_path, monkeypatch)
+    stamp = config_module._config_stamp
+    # Outside a scan every call re-stamps, so a direct edit is visible.
+    assert stamp() is not stamp()
+    with config_module.config_stamp_memo():
+        assert stamp() is stamp()
+        invalidate_config()
+        assert stamp() is stamp()
+        assert stamp()[1] == config_module._config_generation
+
+
 def test_cache_can_be_switched_off(tmp_path, monkeypatch):
     _cfg_dirs(tmp_path, monkeypatch)
     monkeypatch.setenv("TRUSTSIGHT_CONFIG_CACHE", "0")

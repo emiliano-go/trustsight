@@ -3,6 +3,7 @@
 import difflib
 from ...buckets import classify_urls
 from ...config import (
+    config_stamp_memo,
     drifted_shipped_rules,
     load_config,
     load_rules,
@@ -83,6 +84,25 @@ from ._tree import _adds_a_dependency, _binary_metadata_finding, _has_noextract,
 __all__ = ['analyze_package_text', 'scan_diff']
 
 def scan_diff(
+    diff_text: str,
+    rules: list[dict] | None = None,
+    config: dict | None = None,
+    package_name: str = "",
+    seen_urls: dict[str, set[str]] | None = None,
+    observation_count: int = 0,
+    tree_manifest: list[tuple[str, bytes]] | None = None,
+    current_text: str | None = None,
+    tree_complete: bool = True,
+    structural_rules: list[dict] | None = None,
+) -> PackageFact:
+    with config_stamp_memo():
+        return _scan_diff(
+            diff_text, rules, config, package_name, seen_urls,
+            observation_count, tree_manifest, current_text, tree_complete,
+            structural_rules)
+
+
+def _scan_diff(
     diff_text: str,
     rules: list[dict] | None = None,
     config: dict | None = None,

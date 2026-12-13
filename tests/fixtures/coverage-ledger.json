@@ -729,7 +729,12 @@
       "benign_sources": [],
       "benign_state": "zero_fire",
       "benign_strata": [],
-      "disposition": null,
+      "disposition": {
+        "note": "Legitimate tracing tools that load eBPF programs are the expected benign class; add one to the artifact corpus as a negative control.",
+        "phase": "5",
+        "plan": "add_artifact_or_manifest",
+        "status": "deferred"
+      },
       "expected_met": false,
       "expected_strata": [],
       "expected_strata_met": [],
@@ -3004,7 +3009,12 @@
       "benign_sources": [],
       "benign_state": "zero_fire",
       "benign_strata": [],
-      "disposition": null,
+      "disposition": {
+        "note": "Needs a benign cross-package complementary pair in a cycle corpus, not a single diff.",
+        "phase": "5",
+        "plan": "add_cycle_corpus",
+        "status": "deferred"
+      },
       "expected_met": false,
       "expected_strata": [],
       "expected_strata_met": [],
@@ -3022,7 +3032,12 @@
       "benign_sources": [],
       "benign_state": "zero_fire",
       "benign_strata": [],
-      "disposition": null,
+      "disposition": {
+        "note": "Needs a benign multi-package burst-window shape in a cycle corpus, not a single diff.",
+        "phase": "5",
+        "plan": "add_cycle_corpus",
+        "status": "deferred"
+      },
       "expected_met": false,
       "expected_strata": [],
       "expected_strata_met": [],
@@ -6995,7 +7010,12 @@
       "benign_sources": [],
       "benign_state": "zero_fire",
       "benign_strata": [],
-      "disposition": null,
+      "disposition": {
+        "note": "Loading the package's own model file with no fetch/exec sink is the benign shape the locked corpus lacks yet.",
+        "phase": "5",
+        "plan": "add_benign_shape",
+        "status": "deferred"
+      },
       "expected_met": false,
       "expected_strata": [],
       "expected_strata_met": [],
@@ -7057,7 +7077,12 @@
       "benign_sources": [],
       "benign_state": "zero_fire",
       "benign_strata": [],
-      "disposition": null,
+      "disposition": {
+        "note": "No benign shape fetches from a mutable store or bare IP host in the locked corpus yet.",
+        "phase": "5",
+        "plan": "add_benign_shape",
+        "status": "deferred"
+      },
       "expected_met": false,
       "expected_strata": [],
       "expected_strata_met": [],
@@ -7075,7 +7100,12 @@
       "benign_sources": [],
       "benign_state": "zero_fire",
       "benign_strata": [],
-      "disposition": null,
+      "disposition": {
+        "note": "Reading own configuration with no credential-mint reach is the benign shape the locked corpus lacks yet.",
+        "phase": "5",
+        "plan": "add_benign_shape",
+        "status": "deferred"
+      },
       "expected_met": false,
       "expected_strata": [],
       "expected_strata_met": [],
@@ -7093,7 +7123,12 @@
       "benign_sources": [],
       "benign_state": "zero_fire",
       "benign_strata": [],
-      "disposition": null,
+      "disposition": {
+        "note": "Cycle-lane rule: a stealer-shaped change later reverted clean needs a cycle corpus a single diff cannot show.",
+        "phase": "5",
+        "plan": "add_cycle_corpus",
+        "status": "deferred"
+      },
       "expected_met": false,
       "expected_strata": [],
       "expected_strata_met": [],
@@ -7111,7 +7146,12 @@
       "benign_sources": [],
       "benign_state": "malicious_only",
       "benign_strata": [],
-      "disposition": null,
+      "disposition": {
+        "note": "Fires only on the malicious corpus so far (sandbox-absence check then payload sink); no benign shape combines the check with a sink.",
+        "phase": "5",
+        "plan": "attack_only",
+        "status": "deferred"
+      },
       "expected_met": false,
       "expected_strata": [],
       "expected_strata_met": [],

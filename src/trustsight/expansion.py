@@ -12,6 +12,7 @@ what makes it safe for both sides to share.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 __all__ = [
     "_MAX_EXPANSION_PASSES",
@@ -636,7 +637,8 @@ def resolve_expansions(
     return text, False
 
 
-def variable_table(lines: list[str], prefixes: frozenset[str]) -> dict[str, str]:
+def _variable_table_compute(lines: tuple[str, ...],
+                            prefixes: frozenset[str]) -> tuple[tuple[str, str], ...]:
     """Assignments visible on the diff lines carrying *prefixes*.
 
     Reads the same ``prefixes`` set for the old side (``-``/`` ``) and the new
@@ -658,7 +660,18 @@ def variable_table(lines: list[str], prefixes: frozenset[str]) -> dict[str, str]
         if total > _MAX_TABLE_BYTES:
             break
         table[match.group(2)] = value
-    return table
+    return tuple(table.items())
+
+
+@lru_cache(maxsize=64)
+def _variable_table_cached(lines: tuple[str, ...],
+                           prefixes: frozenset[str]) -> tuple[tuple[str, str], ...]:
+    return _variable_table_compute(lines, prefixes)
+
+
+def variable_table(lines: list[str], prefixes: frozenset[str]) -> dict[str, str]:
+    """Caller-owned copy of the cached compute (values are immutable strings)."""
+    return dict(_variable_table_cached(tuple(lines), prefixes))
 
 
 def text_variable_table(text: str) -> dict[str, str]:

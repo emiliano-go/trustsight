@@ -103,7 +103,7 @@ def encoded_fraction(text: str, min_length: int = 64) -> float:
 
 _CHECKSUM_ARRAY_RE = re.compile(
     r"^\s*(?:sha(?:1|224|256|384|512)|md5|b2)sums(?:_[a-z0-9_]+)?"
-    r"\s*=\s*\(",
+    r"\s*\+?=\s*\(",
     re.IGNORECASE,
 )
 
@@ -124,9 +124,14 @@ def strip_checksum_arrays(text: str) -> str:
     for line in split_lines(text):
         if parens == 0 and _CHECKSUM_ARRAY_RE.search(line):
             parens = line.count("(") - line.count(")")
+            # Always blank the digests, including a single-line array
+            # (parens == 0): the old guard kept those lines whole, so a
+            # one-line sha256sums=('...64hex...') still fed E002 a block
+            # of hex tokens and read as an encoded payload.
             if parens > 0:
                 out.append(_CHECKSUM_ARRAY_RE.sub("", line))
-                continue
+            # parens == 0: the whole array is on this line; drop it.
+            continue
         if parens > 0:
             parens += line.count("(") - line.count(")")
             continue

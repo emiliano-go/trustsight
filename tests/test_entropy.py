@@ -126,3 +126,14 @@ def test_entropy_calibrate_measures_a_corpus(tmp_path):
     assert result["n"] == 1
     assert "e001" in result["suggested"]
     assert "min_bigram" in result["suggested"]["e003"]
+
+
+def test_e002_ignores_single_line_checksum_array():
+    # sha256sums=('...') on one line: parens balance to zero, and the
+    # old stripper kept the line whole, feeding E002 a hex block.
+    from trustsight.analysis.entropy import strip_checksum_arrays
+
+    body = "sha256sums=('abc123def456')\nfoo=bar\n"
+    assert "abc123def456" not in strip_checksum_arrays(body)
+    body2 = "sha256sums+=('feedbeef')\nfoo=bar\n"
+    assert "feedbeef" not in strip_checksum_arrays(body2)

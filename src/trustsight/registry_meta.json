@@ -143,6 +143,15 @@
     "capability": "artifact",
     "target": "declared release asset vs tag tree (opt-in upstream lane)"
   },
+  "a017": {
+    "uid": "TS-0324",
+    "name": "eBPF Kernel-Load Capable Artifact",
+    "canonical": true,
+    "severity_text": null,
+    "severity": null,
+    "capability": null,
+    "target": null
+  },
   "c001": {
     "uid": "TS-0009",
     "name": "Checksum Changed Without Source Change With Stable Version",
@@ -682,6 +691,24 @@
     "severity": "INFO",
     "capability": "correlation",
     "target": "programmatic (cycle records)"
+  },
+  "g017": {
+    "uid": "TS-0325",
+    "name": "Cross-Package Conditional Pairing",
+    "canonical": true,
+    "severity_text": null,
+    "severity": null,
+    "capability": null,
+    "target": null
+  },
+  "g018": {
+    "uid": "TS-0326",
+    "name": "Token-Worm Burst Window",
+    "canonical": true,
+    "severity_text": null,
+    "severity": null,
+    "capability": null,
+    "target": null
   },
   "h001": {
     "uid": "TS-0057",
@@ -1672,6 +1699,78 @@
     "severity": "HIGH",
     "capability": "execution",
     "target": "programmatic (declared secondary source + execution sink)"
+  },
+  "h110": {
+    "uid": "TS-0316",
+    "name": "Environment-Keyed Dormancy",
+    "canonical": true,
+    "severity_text": null,
+    "severity": null,
+    "capability": null,
+    "target": null
+  },
+  "h111": {
+    "uid": "TS-0317",
+    "name": "Split Companion Gating",
+    "canonical": true,
+    "severity_text": null,
+    "severity": null,
+    "capability": null,
+    "target": null
+  },
+  "h112": {
+    "uid": "TS-0318",
+    "name": "Interpreter-Start Persistence",
+    "canonical": true,
+    "severity_text": null,
+    "severity": null,
+    "capability": null,
+    "target": null
+  },
+  "h113": {
+    "uid": "TS-0319",
+    "name": "Mutable-Store Or No-URL Fetch",
+    "canonical": true,
+    "severity_text": null,
+    "severity": null,
+    "capability": null,
+    "target": null
+  },
+  "h114": {
+    "uid": "TS-0320",
+    "name": "Credential Minting Reach",
+    "canonical": true,
+    "severity_text": null,
+    "severity": null,
+    "capability": null,
+    "target": null
+  },
+  "h115": {
+    "uid": "TS-0321",
+    "name": "Probe-Then-Revert Shape",
+    "canonical": true,
+    "severity_text": null,
+    "severity": null,
+    "capability": null,
+    "target": null
+  },
+  "h116": {
+    "uid": "TS-0322",
+    "name": "Anti-Sandbox Absence Check",
+    "canonical": true,
+    "severity_text": null,
+    "severity": null,
+    "capability": null,
+    "target": null
+  },
+  "h117": {
+    "uid": "TS-0323",
+    "name": "In-Memory Execution Sink",
+    "canonical": true,
+    "severity_text": null,
+    "severity": null,
+    "capability": null,
+    "target": null
   },
   "m001": {
     "uid": "TS-0160",

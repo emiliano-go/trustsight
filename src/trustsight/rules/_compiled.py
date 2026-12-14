@@ -165,6 +165,44 @@ def find_line_in_diff(
 
 GENERATED_PATTERN_RULES = ("R013", "R046", "R047", "R048", "R152")
 
+_generated_pattern_cache: dict = {}
+
+
+def _generated_patterns() -> dict[str, str]:
+    """The five generated patterns, memoised on the config stamp.
+
+    The stamp already keys the cached config/hosts tables (directory,
+    generation, and every file's mtime/size), so a config edit or an
+    ``invalidate_config()`` yields a different stamp and rebuilds.
+    Only the last stamp is kept: one install, one pattern set.
+    """
+    from ..config import _config_stamp
+    stamp = _config_stamp()
+    cached = _generated_pattern_cache.get("patterns")
+    if cached is not None and _generated_pattern_cache.get("stamp") == stamp:
+        return cached
+    from ..unicode import R013_UNCONDITIONAL_PATTERN
+    from ..config import (
+        _free_hosting_pattern,
+        _free_registrar_tld_pattern,
+        _ip_url_pattern,
+        _standard_port_pattern,
+    )
+    patterns = {
+        "R013": (
+            R013_UNCONDITIONAL_PATTERN
+            + r"|(?<![^\x00-\x7F])[\u200B-\u200F\uFEFF](?![^\x00-\x7F])"
+        ),
+        "R046": _ip_url_pattern(),
+        "R047": _standard_port_pattern(),
+        "R048": _free_registrar_tld_pattern(),
+        "R152": _free_hosting_pattern(),
+    }
+    _generated_pattern_cache.clear()
+    _generated_pattern_cache.update(stamp=stamp, patterns=patterns)
+    return patterns
+
+
 def resolve_generated_patterns(rules: list[dict]) -> list[dict]:
     """Fill in the patterns that are generated rather than declared.
 
@@ -180,23 +218,9 @@ def resolve_generated_patterns(rules: list[dict]) -> list[dict]:
     homoglyph rule, and R047/R048/R152 are built from operator config, so a
     config edit could have slowed the scan with no gate to catch it.
     """
+    patterns = _generated_patterns()
     for rule in rules:
-        if rule.get("id") == "R013":
-            from ..unicode import R013_UNCONDITIONAL_PATTERN
-            rule["pattern"] = (
-                R013_UNCONDITIONAL_PATTERN
-                + r"|(?<![^\x00-\x7F])[\u200B-\u200F\uFEFF](?![^\x00-\x7F])"
-            )
-        elif rule.get("id") == "R046":
-            from ..config import _ip_url_pattern
-            rule["pattern"] = _ip_url_pattern()
-        elif rule.get("id") == "R047":
-            from ..config import _standard_port_pattern
-            rule["pattern"] = _standard_port_pattern()
-        elif rule.get("id") == "R048":
-            from ..config import _free_registrar_tld_pattern
-            rule["pattern"] = _free_registrar_tld_pattern()
-        elif rule.get("id") == "R152":
-            from ..config import _free_hosting_pattern
-            rule["pattern"] = _free_hosting_pattern()
+        pattern = patterns.get(rule.get("id"))
+        if pattern is not None:
+            rule["pattern"] = pattern
     return rules

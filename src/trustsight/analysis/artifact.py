@@ -176,6 +176,17 @@ def _runs_fetch_or_user_path(content: str) -> bool:
     return False
 
 
+_EBPF_LOAD_RE = re.compile(
+    r"(?:bpf\s*\(\s*BPF_PROG_LOAD|prog[_ ]load|tc\s+filter\s+add[^\n]*\bbpf\b|"
+    r"ip\s+link\s+set[^\n]*\bxdp\b|/sys/fs/bpf/|bpftool\s+prog\s+load)",
+    re.IGNORECASE)
+
+
+def _ebpf_loads_kernel_prog(content: str) -> bool:
+    """A017 helper: the shipped body *loads* a program, not just ships one."""
+    return bool(_EBPF_LOAD_RE.search(_strip_comments(content)))
+
+
 def _udev_runs_program(content: str) -> bool:
     lowered = _strip_comments(content).lower()
     return any(token in lowered for token in (
@@ -554,6 +565,15 @@ def inspect_manifest_bounded(manifest, declared=None) -> dict:
                         "severity": "MEDIUM", "category": "artifact",
                         "match": (f"{path} is a hook with a broad trigger and "
                                   "an Exec command"),
+                        "file": path,
+                    })
+                if _ebpf_loads_kernel_prog(content):
+                    out.append({
+                        "rule_id": "A017",
+                        "name": "eBPF Kernel-Load Capable Artifact",
+                        "severity": "HIGH", "category": "artifact",
+                        "match": (f"{path} loads an eBPF/XDP program into "
+                                  "the kernel at install or runtime"),
                         "file": path,
                     })
                 if (lower_path.endswith((".hook", ".rules", ".install"))

@@ -3,6 +3,7 @@
 import difflib
 from ...buckets import classify_urls
 from ...config import (
+    config_stamp_memo,
     drifted_shipped_rules,
     load_config,
     load_rules,
@@ -83,6 +84,25 @@ from ._tree import _adds_a_dependency, _binary_metadata_finding, _has_noextract,
 __all__ = ['analyze_package_text', 'scan_diff']
 
 def scan_diff(
+    diff_text: str,
+    rules: list[dict] | None = None,
+    config: dict | None = None,
+    package_name: str = "",
+    seen_urls: dict[str, set[str]] | None = None,
+    observation_count: int = 0,
+    tree_manifest: list[tuple[str, bytes]] | None = None,
+    current_text: str | None = None,
+    tree_complete: bool = True,
+    structural_rules: list[dict] | None = None,
+) -> PackageFact:
+    with config_stamp_memo():
+        return _scan_diff(
+            diff_text, rules, config, package_name, seen_urls,
+            observation_count, tree_manifest, current_text, tree_complete,
+            structural_rules)
+
+
+def _scan_diff(
     diff_text: str,
     rules: list[dict] | None = None,
     config: dict | None = None,
@@ -225,6 +245,10 @@ def scan_diff(
     )
     if h109:
         triggered_rules.append(h109)
+    from ..devgating import devgating_findings as _devgating_findings
+    triggered_rules.extend(_devgating_findings(
+        package_name=package_name, diff_text=diff_text,
+        recipe_text=None, findings=triggered_rules))
     triggered_rules.extend(_meta_annotations(triggered_rules, config))
 
     rule_ids = [r["rule_id"] for r in triggered_rules]
@@ -289,6 +313,7 @@ def scan_diff(
         degraded_stages=stage_failures(),
         unresolved_assignments=bool(unresolved_assignments),
         noextract_present=_has_noextract(current_text or diff_text),
+        environment_keyed=any(str(r.get("rule_id")) == "H110" for r in triggered_rules if isinstance(r, dict)),
         partial_hunks=len(cut_hunks),
         partial_files=partial_files,
     ))

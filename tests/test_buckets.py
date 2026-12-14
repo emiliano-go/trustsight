@@ -1,3 +1,6 @@
+from collections import namedtuple
+
+from trustsight import buckets
 from trustsight.buckets import (
     classify_pinning_level,
     classify_url,
@@ -12,6 +15,24 @@ DOMAIN_CONFIG = {
     "official_projects": {"domains": ["python.org", "kernel.org", "nginx.org", "dl.google.com"]},
     "raw_hosting": {"domains": ["raw.githubusercontent.com", "pastebin.com", "gist.github.com"]},
 }
+
+
+def test_extract_is_memoised_per_host(monkeypatch):
+    """Repeated classification of one host must not re-run tldextract."""
+    calls = []
+    Fake = namedtuple("Fake", ["domain", "suffix"])
+
+    def fake_extract(host):
+        calls.append(host)
+        return Fake(host.split(".")[0], ".".join(host.split(".")[1:]))
+
+    monkeypatch.setattr(buckets, "_extractor", fake_extract)
+    buckets._extract.cache_clear()
+    try:
+        assert buckets._extract("github.com") is buckets._extract("github.com")
+        assert calls == ["github.com"]
+    finally:
+        buckets._extract.cache_clear()
 
 
 def test_trusted_forge_github():

@@ -1,5 +1,6 @@
 import re
 import unicodedata
+from functools import lru_cache
 from urllib.parse import urlparse
 
 from .config import load_domains, load_hosts
@@ -132,6 +133,7 @@ def url_line_is_inert(text: str) -> bool:
     return bool(_INERT_URL_COMMAND_RE.search(text))
 
 
+@lru_cache(maxsize=4096)
 def _extract(url: str):
     """Split *url* using a tldextract instance that never hits the network.
 

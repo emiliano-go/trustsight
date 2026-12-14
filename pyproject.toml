@@ -156,6 +156,7 @@ ignore = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]
 # ~7k tests; the corpus-heavy files dominate a serial run.  Four workers
 # with file grouping keep module-scoped fixtures and process-wide state
 # isolated.  `-n 0` restores serial order for debugging.  Capped rather than

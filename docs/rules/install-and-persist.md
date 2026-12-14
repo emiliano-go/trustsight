@@ -62,6 +62,7 @@ The rules that make up this category are listed below, each with the series that
 | [H095](#h095) | Boot Or Image Artifact Built From The Source Tree | HIGH |
 | [H100](#h100) | Install Hook Added Or Retargeted | HIGH |
 | [H108](#h108) | Service Or Cron Enable Command | HIGH |
+| [H112](#h112) | Interpreter-Start Persistence | - |
 | [R007](#r007) | Install File Modification | MEDIUM |
 | [R017](#r017) | Setuid/Setgid Permission | HIGH |
 | [R052](#r052) | Dotfile Written To User Profile | HIGH |
@@ -479,6 +480,10 @@ catches the command that enables it. Shipping a unit and documenting how the
 user may enable it is ordinary packaging. Enabling it during install changes
 the running system without the user asking, and survives package removal in
 the usual service-management sense.
+
+### H112: Interpreter-Start Persistence {#h112}
+
+- **Condition:** The recipe writes a `.pth` file into site-packages, a `sitecustomize`/`usercustomize` module, an rc file, `LD_PRELOAD`, or a user systemd unit, so code runs at every interpreter or shell start and survives uninstalling the package. Added 12/12/2026 for DevGating's `.pth` persistence. Backing up an existing rc file (`cp -n ~/.bashrc{,.bak}`) is not this rule.
 
 ## Interpretation
 

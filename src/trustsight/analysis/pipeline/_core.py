@@ -50,6 +50,7 @@ from ...scoring import calculate_score, declared_claims
 from ...tokenizer import tokenize_and_resolve_indexed
 from ..adoption import credential_egress_finding, source_takeover_finding
 from ..secondary import secondary_source_execution_finding
+from ..devgating import devgating_findings
 from ..base import _has_install_hook
 from ..buildfetch import has_unpinned_build_deps
 from ..composition import (
@@ -304,6 +305,9 @@ def scan_recipe(scan: ScanInput, config: dict) -> ScanResult:
     )
     if h107:
         triggered_rules.append(h107)
+    triggered_rules.extend(devgating_findings(
+        package_name=scan.package, diff_text=diff_text,
+        recipe_text=None, findings=triggered_rules))
     triggered_rules.extend(_meta_annotations(triggered_rules, config))
     if effective_observation_count() > 0:
         typosquat = naming_typosquat_finding(
@@ -422,6 +426,7 @@ def finalise_fact(
         partial_hunks=len(evidence.cut_hunks),
         partial_files=evidence.partial_files,
         upstream_manifest_incomplete=signals.upstream_manifest_incomplete,
+        environment_keyed=("H110" in scan.rule_ids),
     )
     gaps = gaps_from(signals)
 

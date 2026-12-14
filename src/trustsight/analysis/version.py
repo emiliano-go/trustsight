@@ -463,6 +463,14 @@ def _epoch_findings(diff_text: str, config, add, whole_recipe: bool = False,
     if not introduced:
         return
     severity = "MEDIUM" if value and value != "0" else "INFO"
+    # An epoch introduced together with a pkgver move is the policy
+    # remedy for a version scheme that stopped ordering (mycel-bin):
+    # the epoch exists because pkgver alone quit working, so the pair
+    # is one explained fact, not a standalone epoch event.
+    if (delta is not None
+            and getattr(delta.version, "pkgver_changed", False)
+            and severity == "MEDIUM"):
+        severity = "INFO"
     if whole_recipe:
         reason = f"epoch={value} present" if value else "epoch present"
     else:

@@ -75,6 +75,7 @@ _GAP_KIND: dict[str, str] = {
     "ruleset_drifted": BoundaryKind.ANALYSIS_INCOMPLETE,
     "stage_degraded": BoundaryKind.ANALYSIS_INCOMPLETE,
     "noextract_suppressed": BoundaryKind.UNREADABLE_FILE,
+    "environment_keyed": BoundaryKind.ANALYSIS_INCOMPLETE,
 }
 
 #: W-rule id -> boundary kind.  The W series is the rendering face of the

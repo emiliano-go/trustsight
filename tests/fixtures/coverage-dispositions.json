@@ -83,6 +83,12 @@
     "plan": "add_benign_shape",
     "status": "deferred"
   },
+  "A017": {
+    "note": "Legitimate tracing tools that load eBPF programs are the expected benign class; add one to the artifact corpus as a negative control.",
+    "phase": "5",
+    "plan": "add_artifact_or_manifest",
+    "status": "deferred"
+  },
   "C006": {
     "expected_strata": [
       "maintainer_churn"
@@ -308,6 +314,18 @@
   "G016": {
     "note": "Needs a benign cycle fixture where a busy account has one package with a curated payload signal and siblings; the context must stay report-only.",
     "phase": "3",
+    "plan": "add_cycle_corpus",
+    "status": "deferred"
+  },
+  "G017": {
+    "note": "Needs a benign cross-package complementary pair in a cycle corpus, not a single diff.",
+    "phase": "5",
+    "plan": "add_cycle_corpus",
+    "status": "deferred"
+  },
+  "G018": {
+    "note": "Needs a benign multi-package burst-window shape in a cycle corpus, not a single diff.",
+    "phase": "5",
     "plan": "add_cycle_corpus",
     "status": "deferred"
   },
@@ -756,6 +774,36 @@
     "note": "Add a packaging shape that contains the benign context; Phase 2.",
     "phase": "2",
     "plan": "add_benign_shape",
+    "status": "deferred"
+  },
+  "H111": {
+    "note": "Loading the package's own model file with no fetch/exec sink is the benign shape the locked corpus lacks yet.",
+    "phase": "5",
+    "plan": "add_benign_shape",
+    "status": "deferred"
+  },
+  "H113": {
+    "note": "No benign shape fetches from a mutable store or bare IP host in the locked corpus yet.",
+    "phase": "5",
+    "plan": "add_benign_shape",
+    "status": "deferred"
+  },
+  "H114": {
+    "note": "Reading own configuration with no credential-mint reach is the benign shape the locked corpus lacks yet.",
+    "phase": "5",
+    "plan": "add_benign_shape",
+    "status": "deferred"
+  },
+  "H115": {
+    "note": "Cycle-lane rule: a stealer-shaped change later reverted clean needs a cycle corpus a single diff cannot show.",
+    "phase": "5",
+    "plan": "add_cycle_corpus",
+    "status": "deferred"
+  },
+  "H116": {
+    "note": "Fires only on the malicious corpus so far (sandbox-absence check then payload sink); no benign shape combines the check with a sink.",
+    "phase": "5",
+    "plan": "attack_only",
     "status": "deferred"
   },
   "M001": {

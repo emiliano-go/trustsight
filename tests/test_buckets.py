@@ -417,3 +417,10 @@ def test_project_owned_and_vendor_cdn_hosts_are_official():
     ):
         bucket, _matched = classify_url(url)
         assert bucket in ("official", "trusted_forge"), url
+
+
+def test_huggingface_and_github_media_are_known_buckets():
+    from trustsight.buckets import classify_url
+
+    assert classify_url("https://huggingface.co/u/m/resolve/main/f.gguf")[0] == "raw_hosting"
+    assert classify_url("https://media.githubusercontent.com/media/o/r/c/f.png")[0] == "raw_hosting"

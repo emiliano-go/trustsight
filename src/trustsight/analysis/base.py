@@ -9,7 +9,7 @@ from ..db import get_db_path
 from ..sandbox.store_client import dependency_observation_counts, init_db
 from ..differ import _has_checksum_in_post_diff
 from ..shell_words import COMMAND_ANCHOR
-from ..subproc import minimal_env
+from ..subproc import minimal_env, trusted_tool
 
 log = logging.getLogger(__name__)
 
@@ -233,8 +233,11 @@ def _get_installed_version(pkg_name: str) -> str:
         # "--" ends option parsing: a package name is attacker-influenced
         # data (it comes from the AUR metadata dump), and a name beginning
         # with "-" would otherwise be read by pacman as a flag.
+        pacman = trusted_tool("pacman")
+        if pacman is None:
+            return ""
         result = subprocess.run(
-            ["pacman", "-Q", "--", pkg_name],
+            [pacman, "-Q", "--", pkg_name],
             capture_output=True, text=True, timeout=10, env=minimal_env(),
         )
         if result.returncode == 0 and result.stdout:

@@ -51,6 +51,8 @@ The rules that make up this category are listed below, each with the series that
 | [H012](#h012) | Strace detection attempt (TracerPid check) | - |
 | [H013](#h013) | Strace log truncated (possible flood evasion) | - |
 | [H067](#h067) | Anti-Analysis Check | HIGH |
+| [H110](#h110) | Environment-Keyed Dormancy | - |
+| [H116](#h116) | Anti-Sandbox Absence Check | - |
 | [R012](#r012) | LLM Prompt Injection | FATAL |
 | [R013](#r013) | Unicode Bidi Override | FATAL |
 <!-- /generated: page-index -->
@@ -126,6 +128,14 @@ party under review, so this is a heuristic: it names a near-miss for a reviewer
 to judge. Eligibility is limited to a trusted-forge or official upstream, which
 keeps the near-miss meaningful - a source host resembling an *unknown* upstream
 is not evidence of impersonation.
+
+### H110: Environment-Keyed Dormancy {#h110}
+
+- **Condition:** A fetch, decode or execute sink is gated on whether an unrelated tool or module is present in the environment (`command -v`, a `python -c` import probe, a `sys.modules`/`find_spec` check), and does nothing otherwise. Added 12/12/2026 for the DevGating PyPI campaign, where the payload decrypts only when a victim dependency such as `requests`/`urllib3` is already loaded, so a scanner importing the package alone sees inert code. Feature detection for a documented build tool (ninja, meson, cmake) and `sysconfig` path queries are not this rule.
+
+### H116: Anti-Sandbox Absence Check {#h116}
+
+- **Condition:** The recipe checks for a sandbox, container, VM or debugger (`/.dockerenv`, `TracerPid`, `systemd-detect-virt`) and only then reaches a payload sink. Extends H012/H067 with the absence form used by DevGating-era loaders. A bare `systemd-detect-virt` query with no sink is ordinary.
 
 ## Interpretation
 

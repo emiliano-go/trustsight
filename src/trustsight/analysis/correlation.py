@@ -56,7 +56,7 @@ __all__ = ["correlate", "shared_gained_host", "shared_added_literal",
            "account_blast_radius",
            "first_seen_adoption_burst", "package_creation_burst",
            "watchlisted_maintainer",
-           "shared_payload_signal", "shared_fetch_target",
+           "shared_payload_signal", "shared_fetch_target", "cross_package_pairing", "token_worm_burst",
            "shared_adoption_window", "sleeper_adoption_campaign"]
 
 #: Above this many members, the pairwise naming-relatedness pass in G003 is
@@ -1209,6 +1209,147 @@ def package_creation_burst(records, config=None) -> list[dict]:
     return out
 
 
+
+# --- G017/G018/H115: DevGating pairing + token-worm burst (Dec 2026) -------
+def _record_rules(record) -> set:
+    return {str(r) for r in _seq(record.get("rules"))}
+
+
+def _record_ts(record):
+    for key in ("observed_at", "timestamp", "ts", "seen_at"):
+        value = record.get(key)
+        if value:
+            try:
+                from ..db._history import _parse_ts
+                return _parse_ts(str(value)).timestamp()
+            except Exception:
+                if isinstance(value, (int, float)):
+                    return float(value)
+    return None
+
+
+def cross_package_pairing(records, min_maintainers: int = 2) -> list[dict]:
+    """G017: complementary blob+loader pair across different maintainers.
+
+    G002/G012/G013 join on *shared* signals; DevGating shares none - one
+    package carries the data blob, another (different account) carries the
+    loader, and a link (depends/references) connects them.  Records carry
+    ``has_blob``/``has_loader`` booleans and a ``links`` list of package
+    names they reference; the corpus builder populates them from H111 /
+    H117-family findings.  Without those fields the rule stays silent.
+    """
+    blobs, loaders = {}, {}
+    for record in records or ():
+        if not isinstance(record, dict):
+            continue
+        pkg = str(record.get("package", "") or "")
+        if not pkg:
+            continue
+        if record.get("has_blob") or "H111" in _record_rules(record):
+            blobs[pkg] = record
+        if record.get("has_loader") or _record_rules(record) & {"H117", "H090"}:
+            loaders[pkg] = record
+    out = []
+    seen = set()
+    for bpkg, brec in blobs.items():
+        for lpkg, lrec in loaders.items():
+            if bpkg == lpkg:
+                continue
+            links_b = {str(x) for x in _seq(brec.get("links"))}
+            links_l = {str(x) for x in _seq(lrec.get("links"))}
+            if lpkg not in links_b and bpkg not in links_l:
+                continue
+            pair = tuple(sorted((bpkg, lpkg)))
+            if pair in seen:
+                continue
+            seen.add(pair)
+            accts = {_maintainer_key(brec.get("maintainer")),
+                     _maintainer_key(lrec.get("maintainer"))} - {""}
+            if len(accts) < max(1, min_maintainers):
+                continue
+            out.append({
+                "rule_id": "G017",
+                "name": "Cross-Package Conditional Pairing",
+                "severity": "HIGH", "category": "correlation",
+                "match": (f"{bpkg} carries a companion blob and {lpkg} "
+                          "carries the loader that consumes it, from "
+                          "different maintainers"),
+                "params": {"members": sorted(pair), "blob_package": bpkg,
+                           "loader_package": lpkg,
+                           "maintainers": sorted(accts),
+                           "maintainer_count": len(accts)},
+            })
+    return out
+
+
+def token_worm_burst(records, min_packages: int = 3, min_maintainers: int = 2,
+                     window_seconds: int = 86400) -> list[dict]:
+    """G018 + H115: stealer-shape burst in a tight window; probe-revert members.
+
+    The Nov 2026 GitHub-token worm and Oct GhostAction: the same
+    CI-workflow/postinstall stealer shape lands in many packages from many
+    (compromised) maintainers within hours, often as a probe PR that is
+    then reverted so the branch looks clean.  Records carry
+    ``stealer_shape`` (bool) or the H114 rule, ``probe_revert`` (bool) when
+    the cycle saw add-then-revert, and a timestamp.  Members with
+    ``probe_revert`` also emit H115.
+    """
+    members = []
+    for record in records or ():
+        if not isinstance(record, dict):
+            continue
+        pkg = str(record.get("package", "") or "")
+        if not pkg:
+            continue
+        if record.get("stealer_shape") or "H114" in _record_rules(record):
+            members.append(record)
+    out = []
+    # H115 per member: probe-then-revert shape, regardless of burst size.
+    for record in members:
+        if record.get("probe_revert"):
+            pkg = str(record.get("package", ""))
+            out.append({
+                "rule_id": "H115", "name": "Probe-Then-Revert Shape",
+                "severity": "HIGH", "category": "correlation",
+                "match": (f"{pkg} gained a stealer-shaped CI/postinstall "
+                          "change that a later commit reverted clean"),
+                "params": {"members": [pkg]},
+            })
+    if len(members) < max(1, min_packages):
+        return out
+    # Tightest window check: three+ members within window_seconds.
+    stamped = [(_record_ts(r), r) for r in members]
+    stamped = [(ts, r) for ts, r in stamped if ts is not None]
+    burst = None
+    if stamped:
+        stamped.sort(key=lambda x: x[0])
+        for i in range(len(stamped)):
+            group = [r for ts, r in stamped if stamped[i][0] <= ts <= stamped[i][0] + window_seconds]
+            if len(group) >= min_packages:
+                burst = group
+                break
+    else:
+        burst = members  # no timestamps: cycle itself is the window
+    if not burst:
+        return out
+    accts = {_maintainer_key(r.get("maintainer")) for r in burst} - {""}
+    if len(accts) < max(1, min_maintainers):
+        return out
+    pkgs = sorted({str(r.get("package", "")) for r in burst} - {""})
+    if len(pkgs) < max(1, min_packages):
+        return out
+    out.append({
+        "rule_id": "G018", "name": "Token-Worm Burst Window",
+        "severity": "HIGH", "category": "correlation",
+        "match": (f"{len(pkgs)} packages from {len(accts)} maintainer(s) "
+                  f"gained the same stealer shape within "
+                  f"{window_seconds // 3600}h"),
+        "params": {"members": pkgs, "maintainers": sorted(accts),
+                   "maintainer_count": len(accts), "window_seconds": window_seconds},
+    })
+    return out
+
+
 def correlate(records, config=None) -> list[dict]:
     """All G-series findings for one cycle's records."""
     thresholds = _thresholds(config)
@@ -1250,4 +1391,6 @@ def correlate(records, config=None) -> list[dict]:
     g016 = _section(thresholds.get("g016"))
     min_siblings = max(1, _safe_int(g016.get("min_siblings", 2), 2))
     out.extend(account_blast_radius(records, min_siblings))
+    out.extend(cross_package_pairing(records))
+    out.extend(token_worm_burst(records))
     return out

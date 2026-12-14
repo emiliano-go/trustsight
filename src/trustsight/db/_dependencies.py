@@ -6,7 +6,7 @@ import sqlite3
 import subprocess
 from pathlib import Path
 from typing import Optional
-from ..subproc import minimal_env
+from ..subproc import minimal_env, trusted_tool
 from ._connection import get_connection
 from ._metadata import seed_observation_count
 from ._packages import count_observations
@@ -151,9 +151,12 @@ def official_list_path() -> Optional[Path]:
 
 def _read_pacman_names() -> frozenset:
     """The official names pacman knows, or an empty set when it cannot answer."""
+    pacman = trusted_tool("pacman")
+    if pacman is None:
+        return frozenset()
     try:
         result = subprocess.run(
-            ["pacman", "-Slq"], capture_output=True, text=True,
+            [pacman, "-Slq"], capture_output=True, text=True,
             check=False, timeout=30, env=minimal_env(),
         )
     except (OSError, subprocess.SubprocessError):

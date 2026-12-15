@@ -17,6 +17,7 @@ never cries wolf.
 """
 
 import re
+from functools import lru_cache
 
 from ..config import (
     ANY_EXECUTOR,
@@ -402,6 +403,26 @@ def _parse_time_fetch_patterns(config=None) -> list[re.Pattern]:
     return [re.compile(f, re.IGNORECASE) for f in frags]
 
 
+@lru_cache(maxsize=8)
+def _parse_time_fetch_matcher(pattern_texts: tuple[str, ...]):
+    """One alternation for the ``any(pattern in line)`` callers.
+
+    The fetch list is 63 fragments, and both callers only ask whether *a*
+    client appears in a command-position span.  Trying each pattern in turn
+    was 63 Python-level searches per line; a combined pattern is one search
+    and the same answer.  A pattern that cannot be combined (an inline flag,
+    a duplicate group name) falls back to the per-pattern loop.
+    """
+    if not pattern_texts:
+        return None
+    try:
+        return re.compile(
+            "|".join(f"(?:{text})" for text in pattern_texts), re.IGNORECASE
+        )
+    except re.error:
+        return None
+
+
 # Assignments whose value happens to name a downloader: `DLAGENTS=(...)`,
 # `_curl=curl`, `DLAGENTS+=('http::/usr/bin/curl ...')`.  makepkg's own
 # download-agent configuration is a declaration, not an invocation, and it
@@ -469,6 +490,9 @@ def _fetch_function_names(diff_text: str, config) -> set[str]:
     ``_latest_commit()`` calls ``curl``.
     """
     patterns = _parse_time_fetch_patterns(config)
+    matcher = _parse_time_fetch_matcher(tuple(p.pattern for p in patterns))
+    matches = matcher.search if matcher is not None else (
+        lambda body: any(p.search(body) for p in patterns))
     lines = resolve_added_lines(diff_text)
     fetchers: set[str] = set()
     current: str | None = None
@@ -489,13 +513,13 @@ def _fetch_function_names(diff_text: str, config) -> set[str]:
             if depth <= 0:
                 # One-line function: test the remainder before the closing brace.
                 body = body.split("}", 1)[0]
-                if any(p.search(body) for p in patterns):
+                if matches(body):
                     fetchers.add(current)
                 current = None
                 depth = 0
                 continue
         depth += body.count("{") - body.count("}")
-        if any(p.search(body) for p in patterns):
+        if matches(body):
             fetchers.add(current)
         if depth <= 0:
             current = None
@@ -520,6 +544,9 @@ def edge_parse_time_fetch(ctx, add) -> None:
     array_members = _array_member_indices(raw_lines)
     lexed = lex_lines(lines, fragment=True)
     patterns = _parse_time_fetch_patterns(config)
+    matcher = _parse_time_fetch_matcher(tuple(p.pattern for p in patterns))
+    matches = matcher.search if matcher is not None else (
+        lambda body: any(p.search(body) for p in patterns))
     fetch_funcs = _fetch_function_names(diff_text, config)
     # A hunk need not include the function header: adding one line near the
     # end of prepare() used to leave the line with no known scope, and H077
@@ -574,15 +601,14 @@ def edge_parse_time_fetch(ctx, add) -> None:
                 body=stripped[:80],
                 detail="network fetch runs at parse time via a function call")
             return
-        for pattern in patterns:
-            if pattern.search(body):
-                add("H077", "Parse-time Network Fetch", "HIGH", "network",
-                    f"top-level line fetches over the network when the "
-                    f"PKGBUILD is sourced: {stripped[:80]}",
-                    line=_find_line(diff_text, stripped[:40]),
-                    body=stripped[:80],
-                    detail="network fetch runs at parse time, outside every function")
-                return
+        if matches(body):
+            add("H077", "Parse-time Network Fetch", "HIGH", "network",
+                f"top-level line fetches over the network when the "
+                f"PKGBUILD is sourced: {stripped[:80]}",
+                line=_find_line(diff_text, stripped[:40]),
+                body=stripped[:80],
+                detail="network fetch runs at parse time, outside every function")
+            return
 
 
 # ---------------------------------------------------------------------------

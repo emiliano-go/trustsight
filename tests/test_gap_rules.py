@@ -115,6 +115,30 @@ def test_h077_ignores_a_shipped_patch_file():
     assert "H077" not in ids(diff)
 
 
+def test_parse_time_fetch_matcher_agrees_with_every_pattern():
+    """The single alternation is the same predicate as the per-pattern loop."""
+    from trustsight.analysis.network import (
+        _parse_time_fetch_matcher,
+        _parse_time_fetch_patterns,
+    )
+
+    patterns = _parse_time_fetch_patterns()
+    matcher = _parse_time_fetch_matcher(tuple(p.pattern for p in patterns))
+    assert matcher is not None
+    for line in (
+        "curl -fsSL https://example.com/x",
+        "echo curl wget",
+        "_v=$(wget -qO- https://example.com/v)",
+        "git clone https://example.com/repo.git",
+        "make -j4",
+    ):
+        assert bool(matcher.search(line)) == any(
+            p.search(line) for p in patterns
+        )
+    # A pattern that cannot be combined falls back to the per-pattern loop.
+    assert _parse_time_fetch_matcher(("(?i)curl",)) is None
+
+
 # --- H078: the signing-key set changed ---
 
 

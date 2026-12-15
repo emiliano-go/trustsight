@@ -143,6 +143,40 @@ def test_equal_line_lists_share_one_round_trip(monkeypatch):
     assert calls == ["join"]
 
 
+def test_equal_texts_split_once_and_get_their_own_list(monkeypatch):
+    """A rebuilt equal diff shares one round-trip; callers may edit theirs."""
+    calls: list[str] = []
+
+    def fake(op, payload):
+        calls.append(op)
+        return ["+a=b"]
+
+    monkeypatch.setattr(tokenizer_mod, "_request_tokenizer", fake)
+    _clear_cache()
+    first = split_lines("+a=b\n")
+    second = split_lines("".join(["+a=b\n"]))
+    assert first == second == ["+a=b"]
+    assert calls == ["lines"]
+    first.append("INJECTED")
+    assert split_lines("+a=b\n") == ["+a=b"]
+
+
+def test_lines_memo_stays_bounded(monkeypatch):
+    calls: list[str] = []
+
+    def fake(op, payload):
+        calls.append(payload)
+        return []
+
+    monkeypatch.setattr(tokenizer_mod, "_request_tokenizer", fake)
+    _clear_cache()
+    monkeypatch.setattr(tokenizer_mod, "_LINE_MEMO_ENTRIES", 1)
+    split_lines("a")
+    split_lines("b")
+    split_lines("a")
+    assert calls == ["a", "b", "a"]
+
+
 def test_the_content_cache_is_bounded(monkeypatch):
     """The oldest entry is evicted rather than growing without a bound."""
     calls: list[str] = []

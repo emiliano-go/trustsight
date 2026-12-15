@@ -106,21 +106,24 @@ def _memo(kind: str, key, compute):
 def split_lines(text: str) -> list[str]:
     """Split on shell line terminators only, in the sandbox.
 
-    Memoised per thread on the text's identity: dozens of readers ask for
-    the same diff's lines, and every call is a child round-trip.  A fresh
-    list is returned, because callers are entitled to treat it as their
-    own; the key is kept alive so its id cannot be reused underneath the
-    memo.
+    Memoised per thread by content: readers rebuild equal diff texts from
+    different call sites (raw, clamped, pre, post), and identity-keying sent
+    each equal copy through another child round-trip.  The entry count stays
+    at eight so the retained text and line list per thread are bounded the
+    same as before.  A fresh list is returned, because callers are entitled
+    to treat it as their own.
     """
     store = getattr(_line_memo, "entries", None)
     if store is None:
-        store = _line_memo.__dict__.setdefault("entries", [])
-    for key, value in store:
-        if key is text:
-            return list(value)
+        store = _line_memo.__dict__.setdefault("entries", OrderedDict())
+    cached = store.get(text)
+    if cached is not None:
+        store.move_to_end(text)
+        return list(cached)
     lines = request("lines", text)
-    store.append((text, lines))
-    del store[:-_LINE_MEMO_ENTRIES]
+    store[text] = lines
+    while len(store) > _LINE_MEMO_ENTRIES:
+        store.popitem(last=False)
     return list(lines)
 
 

@@ -19,6 +19,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -253,8 +254,13 @@ def _normalize_domain(value: str) -> str | None:
 _extractor = None
 
 
+@lru_cache(maxsize=4096)
 def _tldextract(host: str):
-    """Lazy, offline tldextract instance mirroring buckets.py."""
+    """Lazy, offline tldextract instance mirroring buckets.py.
+
+    Memoised per host: matching a batch of domains asks for the same
+    registered-domain split repeatedly.
+    """
     global _extractor
     if _extractor is None:
         import tldextract

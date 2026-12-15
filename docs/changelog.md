@@ -2,14 +2,27 @@
 
 # Changelog
 
-## [Unreleased]
+## [0.33.0] - 2026-12-15
+
+### Added
+
+- **Dev-gating and environment-keyed dormancy detection.** H110 flags a fetch, decode or execute sink gated on whether an unrelated tool or module is present; H111 an opaque companion data file consumed by a deserialisation loader; H112 interpreter-start persistence (`.pth`, `sitecustomize`, rc file, `LD_PRELOAD`); H113 a mutable JSON/paste store or bare-IP fetch; H114 credential-store reads with minting or egress; H115 a stealer-shaped change later reverted clean; H116 an anti-sandbox absence check guarding a sink; H117 an in-memory execution sink. A017 adds eBPF kernel-load capable artifacts, G017 cross-package conditional pairing, and G018 a token-worm burst window. The contract gains the `environment_keyed` coverage gap.
 
 ### Fixed
+
 
 - **X002 resolves a PATH lookup instead of calling it an assembled name.** `$(which selinuxenabled)` in an install hook is a capability test, and `$(command -v cmake)` is the same fact written inline: the command word is a tool already on PATH, so nothing is hidden. The assignment form (`x=$(which sed)`) was already exempt; the inline form now is too, while `$(curl …)` still yields because that substitution does run fetched text.
 - **U011 compares a registry identity, not the artifact filename.** An npm lockfile stores the resolved tarball, so `registry.npmjs.org/@e/pi-ai/-/pi-ai-1.6.1.tgz` becoming `…-1.6.2.tgz` read as a repository move and fired on every version bump. A versioned artifact filename is cut before the identities are compared; a registry, org or path change still fires.
 - **H082 exempts a script the package's own tree ships.** The unattributed arm pairs a fetch with a later execution by order, so `fetch -o data.tar` in `prepare()` plus the project's own `python tools/package/desktop.py` in `build()` read as one chain. When the tree manifest lists the executed file, it came with the package and is not the payload; without a manifest the arm pairs exactly as before.
 - **MFP fixes from the 2026-12-11 watcher triage (158 alerts).** E002 no longer reads single-line or appended `sha256sums` arrays as encoded payloads (the stripper kept balanced-paren lines whole). `huggingface.co` and `media.githubusercontent.com` classify as known raw-hosting buckets instead of unknown. Novelty normalization strips bare versions (`-v2-`, tag segments) so routine bumps stop reading as first-seen URLs. U011 collapses per-artifact origin changes to one finding per destination host. X002 stands down on literal-default compiler words (`${CC:-cc}`) and `env -i` sanitized runners; X024 stands down on quoted self-filtering flag pipelines and `rm -rf` of a variable the recipe made with `mktemp -d` under `$srcdir`; H025 applies the same flag-filter stand-down. C025 stands down for prebuilt `-bin` recipes. H063 reports INFO when an epoch is introduced together with a `pkgver` move.
+- **The pacman and vercmp tools resolve under the trusted path only.** The build-host lookups no longer inherit a package-controlled `PATH`.
+- **The test suite runs against the checkout's `src/`.** A stale system install can no longer shadow the tree under test.
+- **X002, U011 and H082 stop firing on benign shapes** (`$(which tool)` capability tests, versioned npm artifact filenames, and scripts the package's own tree ships).
+
+### Performance
+
+- **One scanned recipe does fewer sandbox round-trips.** `split_lines` memoises by content, so equal diff texts rebuilt by different stages share one tokenizer call; a 199 KB diff drops from 31 to 8 line requests. H077 combines its 63 parse-time fetch fragments into one alternation per line instead of 63 Python-level searches, and host extraction for URL and IOC classification is cached.
+- **Repeated rule and config work is memoised** on the config stamp: shipped-rule fields, generated rule patterns, shell command-start parsing, variable-table construction, and the scan-scoped config stamp. One metadata provider is reused per process.
 
 ### Changed
 - **The weekly calibration of 07/12/2026 is decided.** A011, A012, A013, A014, A015, A016, C035 and H109 measured 0 live triggers that week (H109 fired once, on `nvdriver-git`) and stay report-only at weight 0 in the anergy ledger until a corpus rate exists; C001 keeps its conditional signed-baseline downgrade. G016 and S011 were already decided at weight 0.
@@ -6048,7 +6061,8 @@ separate reconciliation.
 [0.30.0]: https://github.com/emiliano-go/trustsight/releases/tag/v0.30.0
 [0.31.1]: https://github.com/emiliano-go/trustsight/releases/tag/v0.31.1
 [0.32.0]: https://github.com/emiliano-go/trustsight/releases/tag/v0.32.0
-[Unreleased]: https://github.com/emiliano-go/trustsight/compare/v0.32.0...HEAD
+[Unreleased]: https://github.com/emiliano-go/trustsight/compare/v0.33.0...HEAD
+[0.33.0]: https://github.com/emiliano-go/trustsight/releases/tag/v0.33.0
 [0.31.0]: https://github.com/emiliano-go/trustsight/releases/tag/v0.31.0
 [0.29.2]: https://github.com/emiliano-go/trustsight/releases/tag/v0.29.2
 [0.29.1]: https://github.com/emiliano-go/trustsight/releases/tag/v0.29.1

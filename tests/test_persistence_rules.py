@@ -322,8 +322,9 @@ def test_h040_does_not_claim_anti_analysis_domain():
 # --- H043: attack-chain composition ---
 
 
-def _stage_stub(rule_id: str) -> dict:
-    return {"rule_id": rule_id, "name": rule_id, "severity": "INFO", "category": "ctx"}
+def _stage_stub(rule_id: str, severity: str = "INFO") -> dict:
+    return {"rule_id": rule_id, "name": rule_id, "severity": severity,
+            "category": "ctx"}
 
 
 def test_h043_fires_at_three_stages():
@@ -394,11 +395,22 @@ def test_h043_silent_on_benign_diff():
 # --- H098: naming/deception cluster ---
 
 
-def test_h098_fires_on_two_naming_signals():
-    rules = [_stage_stub(r) for r in ("H029", "D001")]
+def test_h098_requires_an_independent_behavioural_signal():
+    rules = [_stage_stub("H029"), _stage_stub("H017", "HIGH")]
     hit = naming_cluster_annotation(rules)
     assert hit and hit["rule_id"] == "H098"
     assert hit["severity"] == "HIGH"
+
+
+def test_h098_does_not_count_repeated_identity_rules():
+    rules = [_stage_stub(r) for r in ("H029", "D001")]
+    assert naming_cluster_annotation(rules) is None
+    duplicates = [
+        _stage_stub("D004", "HIGH"), _stage_stub("H064", "HIGH"),
+    ]
+    assert naming_cluster_annotation(duplicates) is None
+    origin = [_stage_stub("U003", "MEDIUM"), _stage_stub("U011", "MEDIUM")]
+    assert naming_cluster_annotation(origin) is None
 
 
 def test_h098_silent_on_one_signal():
@@ -407,7 +419,10 @@ def test_h098_silent_on_one_signal():
 
 @pytest.mark.parametrize("upstream", ["U003", "U004", "U011"])
 def test_h098_composes_naming_with_upstream_redirects(upstream):
-    hit = naming_cluster_annotation([_stage_stub("H029"), _stage_stub(upstream)])
+    hit = naming_cluster_annotation([
+        _stage_stub("H029"), _stage_stub(upstream),
+        _stage_stub("H017", "HIGH"),
+    ])
     assert hit and hit["rule_id"] == "H098"
     assert naming_cluster_annotation([_stage_stub(upstream)]) is None
 
@@ -418,11 +433,14 @@ def test_h098_ignores_unrelated_rules():
 
 
 def test_h098_lists_its_members():
-    rules = [_stage_stub(r) for r in ("H029", "C012", "D002")]
+    rules = [
+        _stage_stub(r) for r in ("H029", "C012", "D002")
+    ] + [_stage_stub("H017", "HIGH")]
     hit = naming_cluster_annotation(rules)
-    assert hit["params"]["count"] == 3
+    assert hit["params"]["count"] == 4
     assert "H029 (name resemblance)" in hit["params"]["members"]
     assert "C012 (source domain lookalike)" in hit["params"]["members"]
+    assert "H017 (behavioural signal)" in hit["params"]["members"]
 
 
 # --- H076: a build-time write that leaves the staging root ---

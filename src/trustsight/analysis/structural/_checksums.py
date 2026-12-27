@@ -636,11 +636,62 @@ def addendum4_findings(diff_text, scope_doc, pre, post, source_changes,
             ]
             if runners or not _family_values(post.arrays, name):
                 lost = runners or lost
-                touched = any(
-                    pre.functions.get(fn) != post.functions.get(fn)
-                    for fn in ("build", "prepare", "check")
+                check_removed = (
+                    bool(pre.functions.get("check"))
+                    and not post.functions.get("check")
                 )
-                if touched:
+                test_removed = (
+                    bool(runners)
+                    or check_removed
+                    or (not _family_values(post.arrays, name)
+                        and not post.functions.get("check"))
+                )
+
+                def resolved_function(scope, function_name: str) -> str:
+                    body = (scope.functions or {}).get(function_name)
+                    if not body:
+                        return ""
+                    scalars = getattr(scope, "scalars", {}) or {}
+                    text = str(body)
+                    for scalar_name, value in sorted(
+                        scalars.items(), key=lambda kv: len(kv[0]), reverse=True
+                    ):
+                        text = text.replace("${" + scalar_name + "}", str(value))
+                        text = text.replace("$" + scalar_name, str(value))
+                    text = re.sub(r"[\"'`]", "", text)
+                    text = re.sub(r"\s+", " ", text).strip()
+                    text = text.replace("/ ", " ")
+                    while text.endswith("/"):
+                        text = text[:-1]
+                    while "//" in text:
+                        text = text.replace("//", "/")
+                    return text
+
+                build_changed = any(
+                    resolved_function(pre, fn) != resolved_function(post, fn)
+                    for fn in ("build", "prepare")
+                )
+
+                def source_hosts(scope) -> set[str]:
+                    hosts: set[str] = set()
+                    for entry in _family_values(scope.arrays, "source"):
+                        match = re.search(r"://([^/?#\s]+)", str(entry))
+                        if match:
+                            hosts.add(match.group(1).lower())
+                    return hosts
+
+                def source_count(scope) -> int:
+                    entries = list(_family_values(scope.arrays, "source"))
+                    scalar = (getattr(scope, "scalars", {}) or {}).get("source")
+                    if scalar:
+                        entries.append(str(scalar))
+                    return len(entries)
+
+                source_changed = (
+                    source_hosts(pre) != source_hosts(post)
+                    or source_count(pre) != source_count(post)
+                )
+                if test_removed and (build_changed or source_changed):
                     add("C021", "Dependency Removal During A Build Change",
                         "HIGH", "composition",
                         f"{name} lost {', '.join(sorted(set(lost))[:3])} while "

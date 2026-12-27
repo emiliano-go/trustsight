@@ -210,7 +210,7 @@ def test_zenworks_conflict_is_unscored_and_does_not_compose(monkeypatch):
     assert "H064" not in by_id
 
 
-def test_zenworks_provides_claim_still_composes(monkeypatch):
+def test_zenworks_provides_claim_does_not_double_count_its_own_identity(monkeypatch):
     from trustsight.analysis.composition import naming_cluster_annotation
 
     entries = _zenworks_entries("provides", monkeypatch)
@@ -219,6 +219,12 @@ def test_zenworks_provides_claim_still_composes(monkeypatch):
     assert by_id["H064"].weight > 0
     annotation = naming_cluster_annotation(
         [{"rule_id": rule_id} for rule_id in by_id], load_config())
+    assert annotation is None
+    annotation = naming_cluster_annotation(
+        [{"rule_id": rule_id} for rule_id in by_id]
+        + [{"rule_id": "H017", "severity": "HIGH"}],
+        load_config(),
+    )
     assert annotation["rule_id"] == "H098"
 
 

@@ -409,7 +409,8 @@ def _structural_findings_from_request(request: ScanRequest) -> list[dict]:
     # They run after the aggregate owners above so a change that H024/H091/
     # H001/C004/H019 already names is not repeated.
     missing_self_findings(
-        diff_text, scope_doc, scope_pre, scope_post, add, config)
+        diff_text, scope_doc, scope_pre, scope_post, add, config,
+        maintainer_changed=maintainer_changed)
     srcinfo_version_findings(current_text, tree_manifest, add, diff_text)
 
     # Mildest shape: an isolated checksum insertion whose index does
@@ -642,7 +643,8 @@ def _structural_findings_from_request(request: ScanRequest) -> list[dict]:
     _dispatch_families(
         diff_text, config, add, ctx, urlctx, package_name, current_text,
         tree_manifest, source_changes, cdelta, previous_diff,
-        previous_commit, current_commit, whole_recipe)
+        previous_commit, current_commit, whole_recipe,
+        maintainer_changed=maintainer_changed)
     return findings
 
 
@@ -833,7 +835,7 @@ def _provenance_findings(diff_text, current_text, added, provenance_added,
 def _dispatch_families(diff_text, config, add, ctx, urlctx, package_name,
                        current_text, tree_manifest, source_changes, cdelta,
                        previous_diff, previous_commit, current_commit,
-                       whole_recipe):
+                       whole_recipe, maintainer_changed=False):
     """Run the rule families that share the prepared structural context."""
     from ..edges import run_edge_instances
     from ..url_engine import run_url_instances
@@ -872,7 +874,9 @@ def _dispatch_families(diff_text, config, add, ctx, urlctx, package_name,
     _build_flag_findings(diff_text, config or {}, add)
     _function_shadow_findings(diff_text, config or {}, add)
     _reconstruction_findings(diff_text, config or {}, add)
-    _signing_key_findings(diff_text, add)
+    _signing_key_findings(
+        diff_text, add, current_text=current_text,
+        maintainer_changed=maintainer_changed)
     run_edge_instances(ctx, add, only=frozenset({"H075"}))
     run_edge_instances(ctx, add, only=frozenset({"H080"}))
     _delivery_findings(

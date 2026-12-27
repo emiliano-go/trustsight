@@ -13,6 +13,7 @@ from functools import lru_cache
 
 from .config import DEFAULT_ECOSYSTEM_PREFIXES, DEFAULT_VARIANT_SUFFIXES, load_naming
 from .diffdoc import parse_diff_lines
+from .tokenizer import split_lines
 from .tokenizer import resolve_added_lines
 from .tokenizer import resolve_removed_lines
 from .tokenizer import split_lines
@@ -236,6 +237,7 @@ VIRTUAL_PROVIDES = frozenset({
     "cron",
     "initramfs",
     "xdg-desktop-portal-impl",
+    "wayland-compositor",
 })
 
 
@@ -278,10 +280,88 @@ def is_related_package(name: str, pkgbase: str) -> bool:
                 return True
             break
     head = stem.split("-")[0]
-    return (
+    other_head = other.split("-")[0]
+    if (
         head == other.split("-")[0]
         and head not in _ecosystem_prefixes()
         and len(head) >= 3
+    ):
+        return True
+    if (
+        head not in _ecosystem_prefixes()
+        and other_head not in _ecosystem_prefixes()
+        and min(len(head), len(other_head)) >= 6
+        and (head.startswith(other_head) or other_head.startswith(head))
+    ):
+        return True
+    stem_tokens = [token for token in stem.split("-") if token]
+    claim_tokens = [token for token in other.split("-") if token]
+    if len(claim_tokens) >= 2 and len(claim_tokens) <= len(stem_tokens):
+        width = len(claim_tokens)
+        return any(
+            stem_tokens[index:index + width] == claim_tokens
+            for index in range(len(stem_tokens) - width + 1)
+        )
+    return False
+
+
+_CLAIM_FIELD_RE = re.compile(
+    r"^\s*(?:provides|replaces|conflicts)(?:_[A-Za-z0-9_]+)?\s*\+?=")
+
+
+def _without_claim_fields(recipe_text: str) -> str:
+    """Recipe text with its own provides/replaces/conflicts arrays removed."""
+    kept: list[str] = []
+    skipping = False
+    depth = 0
+    text_lines = split_lines(recipe_text)
+    for line in text_lines:
+        code = line.split("#", 1)[0]
+        if not skipping and _CLAIM_FIELD_RE.match(line):
+            depth = code.count("(") - code.count(")")
+            skipping = depth > 0
+            continue
+        if skipping:
+            depth += code.count("(") - code.count(")")
+            if depth <= 0:
+                skipping = False
+            continue
+        kept.append(line)
+    return "\n".join(kept)
+
+
+def is_related_claim(name: str, pkgbase: str, recipe_text: str = "") -> bool:
+    """True when a provides/replaces claim names this package's own project."""
+    if is_virtual_provide(name) or is_related_package(name, pkgbase):
+        return True
+    if not name or not recipe_text:
+        return False
+    text = _without_claim_fields(recipe_text).lower()
+    if not text:
+        return False
+    tokens = set(re.findall(r"[a-z0-9]+", text))
+    normalized = normalize_dependency(name)
+    claim_tokens = [
+        token for token in re.split(r"[^a-z0-9]+", normalized) if token
+    ]
+    if not claim_tokens:
+        return False
+    significant = [
+        token for token in claim_tokens
+        if len(token) >= 3 and token not in _ecosystem_prefixes()
+    ]
+    if len(claim_tokens) >= 2:
+        if significant and all(token in tokens for token in significant):
+            return True
+    token = "".join(claim_tokens)
+    if len(token) < 4:
+        return False
+    if token in tokens:
+        return True
+    return any(
+        len(other) >= 6 and len(token) >= 6
+        and (other.startswith(token) or token.startswith(other))
+        for other in tokens
     )
 
 

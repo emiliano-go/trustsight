@@ -13,14 +13,18 @@ from ..sandbox.store_client import (
 )
 from ..coverage import note_stage_failure
 from ..deps import (
+    _ecosystem_prefixes,
     declared_package_names,
     extract_dependency_changes,
     is_ignorable,
+    is_related_claim,
     is_related_package,
     normalize_dependency,
 )
 from ..novelty import is_dependency_novel, typosquat_target
+from ..tokenizer import split_lines
 from .base import _code_rule_enabled, _rarities_of
+from ..diffdoc import parse_diff_lines
 
 _DEP_EXPANSION_GATE = 1.5
 
@@ -100,6 +104,53 @@ def _added_deps(diff_text, package_name, delta,
     )
 
 
+def _recipe_view(current_text, diff_text) -> str:
+    """Post-state recipe text, or the added/context lines of a bare diff."""
+    if current_text:
+        return str(current_text)
+    if not diff_text:
+        return ""
+    lines: list[str] = []
+    diff_lines = [
+        line.raw for line in parse_diff_lines(split_lines(str(diff_text))).lines
+    ]
+    for raw in diff_lines:
+        if raw.startswith(("+++", "---", "@@", "diff ", "index ")):
+            continue
+        if raw[:1] in ("+", " "):
+            lines.append(raw[1:])
+    return "\n".join(lines)
+
+
+def _manifest_context_names(delta) -> set[str]:
+    """Dependency names the upstream manifests declare (real registry context)."""
+    names: set[str] = set()
+    for manifest in getattr(delta, "manifests", ()) or ():
+        for entry in (
+            *(getattr(manifest, "added", ()) or ()),
+            *(getattr(manifest, "removed", ()) or ()),
+        ):
+            normalized = normalize_dependency(str(entry))
+            if normalized:
+                names.add(normalized)
+    return names
+
+
+def _in_manifest_context(name: str, context_names: set[str]) -> bool:
+    if not context_names:
+        return False
+    normalized = normalize_dependency(name)
+    if not normalized:
+        return False
+    if normalized in context_names:
+        return True
+    for prefix in _ecosystem_prefixes():
+        marker = prefix + "-"
+        if normalized.startswith(marker) and normalized[len(marker):] in context_names:
+            return True
+    return False
+
+
 def _scope_expansion_findings(diff_text, package_name, config, add,
                               delta=None, current_text=None) -> None:
     """Newly claimed ``provides``/``replaces`` naming an established or widely
@@ -118,12 +169,13 @@ def _scope_expansion_findings(diff_text, package_name, config, add,
     added_deps = _added_deps(
         diff_text, package_name, delta, current_text=current_text
     )
+    recipe_text = _recipe_view(current_text, diff_text)
     # A `conflicts` entry refuses co-installation; it does not claim to be
     # the target.  Treating it as a provides/replaces claim put H064 on
     # every drop-in replacement that declares the package it replaces.
     for field in ("provides", "replaces"):
         for name in sorted(added_deps.get(field, ())):
-            if is_related_package(name, package_name):
+            if is_related_claim(name, package_name, recipe_text):
                 continue
             established = is_established_package(name)
             widely = _is_widely_provided(name, config)
@@ -310,9 +362,12 @@ def _dependency_findings(diff_text, package_name, config, add, current_text=None
 
     if wanted & {"D001", "D002"}:
         candidates: list[str] | None = None
+        context_names = _manifest_context_names(delta)
         for field in ("depends", "makedepends", "optdepends", "checkdepends"):
             for name in sorted(added_deps.get(field, ())):
                 if name in self_outputs or not is_dependency_novel(name):
+                    continue
+                if _in_manifest_context(name, context_names):
                     continue
                 impersonated = None
                 # An added name that is itself an established package is not a
@@ -356,9 +411,10 @@ def _dependency_findings(diff_text, package_name, config, add, current_text=None
         # or replace the name.  H064 reports that shape at its own severity,
         # so D004 (and the H098 cluster) stay about actual provides/replaces
         # hijacks.
+        recipe_text = _recipe_view(current_text, diff_text)
         for field in ("provides", "replaces"):
             for name in sorted(added_deps.get(field, ())):
-                if is_related_package(name, package_name):
+                if is_related_claim(name, package_name, recipe_text):
                     continue
                 if is_established_package(name):
                     add("D004", "Dependency Hijack Via Provides", "HIGH", "dependency",

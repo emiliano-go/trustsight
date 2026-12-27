@@ -12,7 +12,9 @@ def _t_thresholds(config, name: str, key: str, default: int) -> int:
                .get(key, default))
 
 
-def t_key_findings(change: dict, config) -> list[dict]:
+def t_key_findings(change: dict, config, *, diff_text: str = "",
+                   current_text: str = "",
+                   maintainer_changed: bool = False) -> list[dict]:
     """T001 - signing-key novelty.
 
     A ``validpgpkeys`` entry added in this diff whose fingerprint has never
@@ -22,15 +24,19 @@ def t_key_findings(change: dict, config) -> list[dict]:
     avoid firing on every key a fresh install sees.
     """
     from ..sandbox.store_client import key_observed_before, observed_key_count
+    from ..signing_keys import signed_source_declared
 
     gained = list((change or {}).get("pgp_keys", {}).get("gained", ()) or ())
     if not gained:
         return []
     if observed_key_count() < _t_thresholds(config, "t_key", "min_observations", 1):
         return []
+    upstream_release_key = signed_source_declared(diff_text, current_text)
     out = []
     for key in gained:
         if key and not key_observed_before(key):
+            if upstream_release_key and not maintainer_changed:
+                continue
             out.append(stamp({
                 "rule_id": "T001",
                 "name": "Signing-Key Novelty",
@@ -42,7 +48,8 @@ def t_key_findings(change: dict, config) -> list[dict]:
     return out
 
 
-def t_key_rotation(change: dict) -> list[dict]:
+def t_key_rotation(change: dict, *, diff_text: str = "",
+                   maintainer_changed: bool = False) -> list[dict]:
     """T003 - signing-key rotation.
 
     A ``validpgpkeys`` key removed *and* a different one added in the same
@@ -54,6 +61,10 @@ def t_key_rotation(change: dict) -> list[dict]:
     gained = list((change or {}).get("pgp_keys", {}).get("gained", ()) or ())
     lost = list((change or {}).get("pgp_keys", {}).get("lost", ()) or ())
     if not (gained and lost):
+        return []
+    from ..signing_keys import documented_rotation
+
+    if documented_rotation(diff_text, gained, lost) and not maintainer_changed:
         return []
     return [stamp({
         "rule_id": "T003",

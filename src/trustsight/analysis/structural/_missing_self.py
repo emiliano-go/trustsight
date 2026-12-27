@@ -76,7 +76,7 @@ def _threshold(config, section: str, key: str, default):
 
 
 def vouch_surface_findings(diff_text: str, scope_pre, scope_post, add,
-                           config=None) -> None:
+                           config=None, maintainer_changed: bool = False) -> None:
     """T004: a ``validpgpkeys`` entry was removed with nothing gained.
 
     H024 owns the whole-array removal and T003/H078 own a rotation, so this
@@ -108,6 +108,12 @@ def vouch_surface_findings(diff_text: str, scope_pre, scope_post, add,
     # hide a vouch-surface removal, and T004 cannot tell a real rotation from
     # a decoy offline.  Rotation still reports; the reviewer sees the keys.
     if not after or len(after) > len(before):
+        return
+    from ...signing_keys import documented_rotation
+
+    gained = after - before
+    if (documented_rotation(diff_text, gained, lost)
+            and not maintainer_changed):
         return
     add(
         "T004", "Vouch Surface Removed", "MEDIUM", "temporal",
@@ -396,8 +402,10 @@ def srcinfo_version_findings(current_text, tree_manifest, add, diff_text="") -> 
 
 
 def missing_self_findings(diff_text: str, diff_doc, scope_pre, scope_post,
-                          add, config=None) -> None:
+                          add, config=None, maintainer_changed: bool = False) -> None:
     """Run the pure-diff missing-self predicates in one deterministic order."""
-    vouch_surface_findings(diff_text, scope_pre, scope_post, add, config)
+    vouch_surface_findings(
+        diff_text, scope_pre, scope_post, add, config,
+        maintainer_changed=maintainer_changed)
     scheme_downgrade_findings(scope_pre, scope_post, add, diff_text)
     comment_deletion_findings(diff_doc, add, config)

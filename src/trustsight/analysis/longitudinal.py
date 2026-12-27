@@ -297,6 +297,8 @@ def _finding_for_break(diff_text, break_, config) -> list[dict]:
         })]
 
     if rule_id == "H037":
+        if key == "install_hook_present" and _notice_only_install_hook(diff_text):
+            return []
         return [stamp({
             "rule_id": "H037", "name": "Long-Stable Property Changed",
             "severity": "MEDIUM", "category": "temporal",
@@ -305,6 +307,24 @@ def _finding_for_break(diff_text, break_, config) -> list[dict]:
         })]
 
     return []
+
+
+def _notice_only_install_hook(diff_text: str) -> bool:
+    """True when the install hook whose presence changed only prints a notice.
+
+    ``install_hook_present`` is a tracked boolean, so adding a hook that only
+    greets the user (workfort) looked like a behaviour change.  H100 already
+    identifies that shape; it is not a behaviour-changing property change.
+    """
+    from .delivery import install_hook_notice_only, install_hook_transition
+
+    try:
+        _, new_hook, _, _ = install_hook_transition(diff_text)
+    except Exception:  # noqa: BLE001 - an unparsable diff keeps the finding
+        return False
+    if not new_hook:
+        return False
+    return install_hook_notice_only(diff_text, new_hook)
 
 
 def _h048(diff_text: str, break_) -> list[dict]:

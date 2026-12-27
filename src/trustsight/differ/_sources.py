@@ -32,6 +32,26 @@ _SKIP_JUSTIFICATION_CHECKS = [
     ("validpgpkeys present", lambda t: bool(_VALIDPGPKEYS_RE.search(t))),
 ]
 
+_OPENSSL_VERIFY_RE = re.compile(
+    r"\bopenssl\s+(?:pkeyutl\b[^\n;&|]*-verify\b"
+    r"|dgst\b[^\n;&|]*-verify\b|verify\b)",
+    re.IGNORECASE,
+)
+_PINNED_KEY_ASSIGN_RE = re.compile(
+    r"(?m)^[+\s]*(?:export\s+|local\s+|readonly\s+)?"
+    r"([A-Za-z_][A-Za-z0-9_]*key[A-Za-z0-9_]*)\s*=\s*"
+    r"(?:['\"]([A-Za-z0-9+/=]{16,})['\"]|([A-Za-z0-9+/=]{16,}))\s*$",
+    re.IGNORECASE,
+)
+_PEM_KEY_RE = re.compile(r"-----BEGIN (?:PUBLIC KEY|CERTIFICATE)-----")
+
+
+def _pinned_signature_verification(text: str) -> bool:
+    """True when the recipe verifies with a static, embedded public key."""
+    if not text or not _OPENSSL_VERIFY_RE.search(text):
+        return False
+    return bool(_PINNED_KEY_ASSIGN_RE.search(text) or _PEM_KEY_RE.search(text))
+
 #: A VCS scheme inside a resolved ``source`` array entry.  The diff-side check
 #: is line-anchored; this one reads the value the tokenizer produced.
 _VCS_ENTRY_RE = re.compile(
@@ -76,6 +96,8 @@ def _recipe_skip_justification(recipe_text: str) -> str:
     if re.search(r"\b(?:sha256sum|sha512sum|b2sum|md5sum|shasum)\b[^\n]*"
                  r"(?:-c|--check)", recipe_text):
         return "verified after extraction"
+    if _pinned_signature_verification(recipe_text):
+        return "pinned upstream signature"
     return ""
 
 
@@ -105,6 +127,8 @@ def is_skip_justified(diff_text: str, current_text: str | None = None) -> str:
         recipe_reason = _recipe_skip_justification(current_text)
         if recipe_reason:
             return recipe_reason
+    elif _pinned_signature_verification(diff_text):
+        return "pinned upstream signature"
     return ""
 
 _URL_TOKEN_RE = re.compile(r"https?://[^\s\'\"\)]+")

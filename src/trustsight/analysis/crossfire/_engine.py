@@ -9,7 +9,7 @@ from ...deps import _strip_comment, unquote_shell_words
 from ...file_kinds import files_at_line, is_shell_file
 from ...tokenizer import join_line_continuations, split_lines
 from ...rules import _PRINTER_LINE_RE, _blank_quoted, clamp_text
-from ._common import _DECEPTIVE_SPACE_RE, _FENCE_RE, _array_body_lines, _command_starts, _command_words, _continuation_lines, _dependency_array_lines, _executes, _home_alias_hit, _loop_variable_names, _path_lookup_names, _pipeline_sink, _resolved_records, log
+from ._common import _DECEPTIVE_SPACE_RE, _FENCE_RE, _WORD_VAR_RE, _array_body_lines, _command_starts, _command_words, _continuation_lines, _dependency_array_lines, _executes, _home_alias_hit, _loop_variable_names, _path_lookup_names, _pipeline_sink, _resolved_records, log
 from ._x01_x08 import (X001_RE, X002_SHAPES, X003_SHAPES, X004_SHAPES, X006_SHAPES,
                        X034_ARCHIVE_RE, X034_EXECUTOR_RE)
 from ._x09_x16 import X009_RE, X010_RE, X018_ASSEMBLED_RE, X011_WORD_RE, X011_STANDDOWN_RE, X012_RE, X013_RE, X013_STANDDOWN_RE, X014_RE, X014_STANDDOWN_RE, X015_RE, X018_RE, X019_RE, _DISTRO_INSTALL_RE, _X009_CLIENT_RE, _X016_CONSUMER_RE, _X016_FETCH_RE, _X016_KNOWN_EXECUTOR_RE, _consumer_after_override, _consumer_at, _x013_is_trusted_populate, _x013_is_trusted_registry, _x014_is_java_property
@@ -114,7 +114,7 @@ def _resolved_vocabulary(clamped: str, lines: list[str], readable: list[str],
     # because partial-quote and ANSI-C spellings resolve through literal
     # reconstruction and must still be claimed as techniques.
     try:
-        resolved_lines = resolve_added_lines(clamped)
+        resolved_lines = resolve_added_lines("\n".join(lines))
     except Exception:
         log.debug("line resolution failed", exc_info=True)
         note_stage_failure("variable-resolution")
@@ -209,6 +209,24 @@ def _shipped_keyrings(readable: list[str], current_text: str | None) -> frozense
         for match in re.finditer(r"(?<![A-Za-z0-9_.@+-])([A-Za-z0-9_.@+-]{1,128})\.gpg\b", line):
             names.add(match.group(1).lower())
     return frozenset(names)
+
+
+def _recipe_array_texts(current_text: str | None) -> frozenset[str]:
+    """Line texts that sit inside an array assignment in the head recipe.
+
+    A hunk can change an array element without showing the ``source=(`` that
+    opened it (firefox-system-wallet's renamed patch entry), so the diff-only
+    array map cannot tell the line is data.  The complete recipe can.
+    """
+    if not current_text:
+        return frozenset()
+    lines = split_lines(current_text)
+    marked = _array_body_lines([" " + line for line in lines])
+    return frozenset(
+        _strip_comment(lines[index]).strip()
+        for index in marked
+        if 0 <= index < len(lines)
+    )
 
 
 def _crossfire_context(diff_text: str, current_text: str | None) -> _CrossfireContext:
@@ -319,6 +337,8 @@ def crossfire_techniques(diff_text: str, current_text: str | None = None) -> dic
     data_heredoc = ctx.data_heredoc
     dead_hooks = ctx.dead_hooks
     shipped_keyrings = ctx.shipped_keyrings
+    recipe_array_texts = _recipe_array_texts(current_text)
+    x011_source_package = _x011_source_package(current_text or diff_text)
     found: dict[str, list[tuple[int, str, str]]] = {}
     #: X012 is the one rule here that spans two lines: an override is inert
     #: until a build step reads it.
@@ -458,8 +478,15 @@ def crossfire_techniques(diff_text: str, current_text: str | None = None) -> dic
         # does not resolve and is still yielded.
         if re.search(r'[A-Za-z]"\$\{?\w+\}?"[A-Za-z]', body):
             record("X032", line_no, "spliced quoted variable", body.strip())
+        array_line = (
+            body.strip() in recipe_array_texts
+            or probe.strip() in recipe_array_texts
+            or _WORD_VAR_RE.sub(
+                lambda m: scalar_values.get(m.group(2), m.group(0)), body
+            ).strip().strip("\"'") in recipe_array_texts
+        )
         if (index not in carried and index not in data_heredoc
-                and index not in array_data):
+                and index not in array_data and not array_line):
             for word in _command_words(body, resolvable, scalar_values):
                 # A literal-default compiler word ("${CC:-cc}") names a
                 # known tool with a fallback, not an indirect executor
@@ -701,7 +728,9 @@ def crossfire_techniques(diff_text: str, current_text: str | None = None) -> dic
                 and index not in data_heredoc
                 and not in_hook
                 and re.search(r"(?:^|[;&|])\s*[\"']?(?:[A-Za-z0-9_.$~{}]+/)+(?:pip[23]?|npm|pnpm|yarn|bun)\b[\"']?\s+(?:install|add|ci)\b", body)
-                and not local_target):
+                and not local_target
+                and not (x011_source_package
+                         and _x011_lockfile_install(body))):
             record("X011", line_no, "package manager runs fetched code",
                    body.strip())
         elif (index not in dependency_data
@@ -709,7 +738,9 @@ def crossfire_techniques(diff_text: str, current_text: str | None = None) -> dic
                 and not in_hook
                 and any(X011_WORD_RE.match(unquote_shell_words(tail))
                         for _word, tail in _command_starts(probe))
-                and (distro or not (X011_STANDDOWN_RE.search(probe) or local_target))):
+                and (distro or not (X011_STANDDOWN_RE.search(probe) or local_target))
+                and not (x011_source_package
+                         and _x011_lockfile_install(body))):
             record("X011", line_no, "package manager runs fetched code",
                    body.strip())
 
@@ -750,3 +781,30 @@ def _x011_local_target(body: str) -> bool:
                 for later in words[index + 1:]
             )
     return False
+
+
+def _x011_lockfile_install(body: str) -> bool:
+    """True for package-manager installs that enforce the lockfile hashes."""
+    return bool(
+        re.search(r"\bnpm\s+(?:ci|clean-install)\b", body, re.IGNORECASE)
+        or re.search(
+            r"\b(?:pnpm|yarn|bun)\b[^\n;&|]*"
+            r"(?:--frozen-lockfile|--immutable)\b",
+            body,
+            re.IGNORECASE,
+        )
+    )
+
+
+_X011_SOURCE_PACKAGE_RE = re.compile(
+    r"(?m)^[+\s]*(?:pkgname|pkgbase)\s*=\s*['\"]?"
+    r"[^\s'\"]+-(?:git|svn|hg|bzr|cvs|darcs)\b"
+    r"|\b(?:git\+https?://|git\+ssh://|git://|svn\+https?://|svn://"
+    r"|hg://|bzr://)",
+    re.IGNORECASE,
+)
+
+
+def _x011_source_package(text: str | None) -> bool:
+    """True for a VCS/-git source package, where a lockfile install is normal."""
+    return bool(text and _X011_SOURCE_PACKAGE_RE.search(text))

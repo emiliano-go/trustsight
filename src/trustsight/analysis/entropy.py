@@ -222,9 +222,8 @@ _HEX_IDENT_RE = re.compile(r"[0-9a-f]{8,}", re.IGNORECASE)
 def _identifier_names(text: str) -> list[str]:
     """New identifier names, excluding generated/system/metadata identifiers."""
     generated: set[str] = set()
-    for line in split_lines(text):
-        match = _ASSIGNMENT_LINE_RE.match(line)
-        if not match:
+    for match in map(_ASSIGNMENT_LINE_RE.match, split_lines(text)):
+        if match is None:
             continue
         name, value = match.group(1), match.group(2)
         # A hash or dotted version assigned to a name means the name labels a

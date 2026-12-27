@@ -222,7 +222,7 @@ def capability_in_diff(diff_text: str, current_text: str | None = None) -> str |
     extraction_dirs = _declared_extraction_dirs(diff_text, current_text)
     has_sources = bool(source_basenames or extraction_dirs)
     previous_executions: set[str] = set()
-    for raw in split_lines(diff_text):
+    for raw in map(str, split_lines(diff_text)):
         if not raw.startswith("-") or raw.startswith("---"):
             continue
         for path in _collect_executions(strip_comment(raw[1:])):

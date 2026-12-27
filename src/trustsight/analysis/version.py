@@ -377,7 +377,7 @@ def _epoch_migration_documented(diff_text: str,
     ]
     if current_text:
         added_comments.extend(
-            line for line in split_lines(current_text)
+            line for line in map(str, split_lines(current_text))
             if line.lstrip().startswith("#")
         )
     return any(_EPOCH_MIGRATION_RE.search(line) for line in added_comments)

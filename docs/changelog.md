@@ -2,6 +2,12 @@
 
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **MFP false positives from the 27/12/2026 watcher triage.** Tighten manifest, checksum, dependency, identity, signing and hook rules so lockfile version churn, documented key rotation, verified repacks, generated content and routine build idioms are not scored as attacks. NOVELTY and SOURCE_BUCKET keep their calibrated priors; D003 now follows build-time reach rather than check-only dependencies, and U011 still fires when a lockfile moves to a different registry host.
+
 ## [0.33.0] - 2026-12-15
 
 ### Added

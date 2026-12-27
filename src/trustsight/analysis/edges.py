@@ -406,6 +406,13 @@ _SCRIPTLET_EVAL_RE = re.compile(
     r"(?:\A\s*+|[;&|]\s*+)eval\s",
     re.IGNORECASE,
 )
+#: makepkg's own shell helper libraries (message.sh, util.sh) define the
+#: printing functions an install scriptlet uses.  Sourcing them at top
+#: level is packaging boilerplate, not a scriptlet payload.
+_PACMAN_HELPER_SOURCE_RE = re.compile(
+    r"(?:^|[;&|]\s*)(?:source|\.)\s+[\"']?/usr/share/makepkg/[^\s;&|\"']+",
+    re.IGNORECASE,
+)
 
 #: An interpreter reading a script from process substitution at a command
 #: position (`bash <(curl -L URL)`).  `_SOURCE_EXEC_RE`'s filename arm
@@ -484,9 +491,10 @@ def edge_scriptlet_top_level_execution(name: str, head: bytes) -> dict | None:
         note_stage_failure("scriptlet-parse")
         return None
     for number, body in _top_level_lines(text):
-        match = (_SOURCE_EXEC_RE.search(body)
-                 or _SCRIPTLET_EVAL_RE.search(body)
-                 or _SCRIPTLET_PROC_SUBST_EXEC_RE.search(body))
+        scrubbed = _PACMAN_HELPER_SOURCE_RE.sub(" ", body)
+        match = (_SOURCE_EXEC_RE.search(scrubbed)
+                 or _SCRIPTLET_EVAL_RE.search(scrubbed)
+                 or _SCRIPTLET_PROC_SUBST_EXEC_RE.search(scrubbed))
         if match:
             return stamp({
                 "rule_id": "C032",

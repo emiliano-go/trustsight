@@ -225,7 +225,30 @@ def isolated_checksum_insertion(pre, post, name: str):
     new_src = post.arrays.get("source", ())
     if not (old_ck and new_ck and old_src and new_src):
         return None
+    # The pairing must have been aligned before the change.  A package whose
+    # checksum array was already a different length (a partial hunk, or a
+    # pre-existing misalignment) cannot prove this diff perturbed the slots.
+    if len(old_ck) != len(old_src):
+        return None
     if not (_is_subsequence(old_ck, new_ck) and _is_subsequence(old_src, new_src)):
+        return None
+    # Repeated values such as several SKIP entries make the insertion slot
+    # ambiguous: deleting any one of the equal neighbours reproduces the old
+    # array, so an index comparison cannot claim a slot moved.
+    def _insertion_positions(old_values, new_values) -> set[int]:
+        if len(new_values) != len(old_values) + 1:
+            return set()
+        positions = set()
+        for index in range(len(new_values)):
+            if new_values[:index] + new_values[index + 1:] == old_values:
+                positions.add(index)
+        return positions
+
+    ck_positions = _insertion_positions(old_ck, new_ck)
+    src_positions = _insertion_positions(old_src, new_src)
+    if not ck_positions or not src_positions:
+        return None
+    if len(ck_positions) != 1 or len(src_positions) != 1:
         return None
     ck_idx = _first_insertion_index(old_ck, new_ck)
     src_idx = _first_insertion_index(old_src, new_src)
@@ -636,11 +659,62 @@ def addendum4_findings(diff_text, scope_doc, pre, post, source_changes,
             ]
             if runners or not _family_values(post.arrays, name):
                 lost = runners or lost
-                touched = any(
-                    pre.functions.get(fn) != post.functions.get(fn)
-                    for fn in ("build", "prepare", "check")
+                check_removed = (
+                    bool(pre.functions.get("check"))
+                    and not post.functions.get("check")
                 )
-                if touched:
+                test_removed = (
+                    bool(runners)
+                    or check_removed
+                    or (not _family_values(post.arrays, name)
+                        and not post.functions.get("check"))
+                )
+
+                def resolved_function(scope, function_name: str) -> str:
+                    body = (scope.functions or {}).get(function_name)
+                    if not body:
+                        return ""
+                    scalars = getattr(scope, "scalars", {}) or {}
+                    text = str(body)
+                    for scalar_name, value in sorted(
+                        scalars.items(), key=lambda kv: len(kv[0]), reverse=True
+                    ):
+                        text = text.replace("${" + scalar_name + "}", str(value))
+                        text = text.replace("$" + scalar_name, str(value))
+                    text = re.sub(r"[\"'`]", "", text)
+                    text = re.sub(r"\s+", " ", text).strip()
+                    text = text.replace("/ ", " ")
+                    while text.endswith("/"):
+                        text = text[:-1]
+                    while "//" in text:
+                        text = text.replace("//", "/")
+                    return text
+
+                build_changed = any(
+                    resolved_function(pre, fn) != resolved_function(post, fn)
+                    for fn in ("build", "prepare")
+                )
+
+                def source_hosts(scope) -> set[str]:
+                    hosts: set[str] = set()
+                    for entry in _family_values(scope.arrays, "source"):
+                        match = re.search(r"://([^/?#\s]+)", str(entry))
+                        if match:
+                            hosts.add(match.group(1).lower())
+                    return hosts
+
+                def source_count(scope) -> int:
+                    entries = list(_family_values(scope.arrays, "source"))
+                    scalar = (getattr(scope, "scalars", {}) or {}).get("source")
+                    if scalar:
+                        entries.append(str(scalar))
+                    return len(entries)
+
+                source_changed = (
+                    source_hosts(pre) != source_hosts(post)
+                    or source_count(pre) != source_count(post)
+                )
+                if test_removed and (build_changed or source_changed):
                     add("C021", "Dependency Removal During A Build Change",
                         "HIGH", "composition",
                         f"{name} lost {', '.join(sorted(set(lost))[:3])} while "
@@ -707,7 +781,19 @@ def addendum4_findings(diff_text, scope_doc, pre, post, source_changes,
     # G7 (C025): a hardening option gained.
     gained_options = array_diff(
         pre.arrays.get("options", ()), post.arrays.get("options", ())).gained
-    hardening = sorted(set(gained_options) & _HARDENING_OPTIONS)
+    # !debug, !strip and !lto describe debug-info/optimisation choices, not
+    # a mitigation on the installed binary.  Only count one when the recipe
+    # switches a previously enabled option off; declaring it for the first
+    # time is not a hardening regression.
+    old_options = {
+        str(option).strip("\"'") for option in pre.arrays.get("options", ())
+    }
+    hardening = sorted(
+        option for option in set(gained_options) & _HARDENING_OPTIONS
+        if (option[1:] in old_options
+            if option in {"!debug", "!strip", "!lto"}
+            else True)
+    )
     # A prebuilt (-bin) recipe ships upstream binaries: !strip/!debug
     # there describes the artifact, not a build the recipe hardened
     # away (ztty).  Only charge recipes that compile something.

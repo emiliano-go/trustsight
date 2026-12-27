@@ -96,7 +96,48 @@ def _upstream_hash_key(current_text: str) -> str:
     return f"{url}|{version}|{checksum}"
 
 
-def _upstream_hash_corroborated(current_text: str, verified=None) -> bool:
+def _upstream_hash_keys(current_text: str) -> list[tuple[str, str]]:
+    """``(key, sha256)`` for each source/checksum slot the recipe declares.
+
+    A repacked package commonly carries several sources or per-arch arrays;
+    the single-source key cannot corroborate any of them.  Each slot is its
+    own ``url|version|sha256`` triple, the same shape the signed baseline
+    records.
+    """
+    if not current_text:
+        return []
+    from ...recipedoc import parse_recipe
+
+    try:
+        recipe = parse_recipe(current_text)
+    except Exception:  # noqa: BLE001 - an unparsable recipe cannot corroborate
+        return []
+    version = recipe.scalars.get("pkgver", "")
+    if not version:
+        return []
+    out: list[tuple[str, str]] = []
+    for name, sums in recipe.arrays.items():
+        base, _, suffix = name.partition("_")
+        if base != "sha256sums":
+            continue
+        sources = recipe.arrays.get(
+            "source" + (f"_{suffix}" if suffix else ""),
+            recipe.arrays.get("source", ()),
+        )
+        for index, raw_sum in enumerate(sums):
+            if index >= len(sources):
+                break
+            checksum = str(raw_sum).strip().strip("'\"").lower()
+            url = str(sources[index]).strip().split("::", 1)[-1].strip()
+            url = url.strip("'\"").strip()
+            if not url or not checksum or checksum in ("skip", "none"):
+                continue
+            out.append((f"{url}|{version}|{checksum}", checksum))
+    return out
+
+
+def _upstream_hash_corroborated(current_text: str, verified=None,
+                                changed_checksums=None) -> bool:
     """True when the signed baseline *or* a live verified read names the triple.
 
     ``verified`` is the set of ``url|version|sha256`` triples the opt-in
@@ -104,17 +145,32 @@ def _upstream_hash_corroborated(current_text: str, verified=None) -> bool:
     evidence of the same fact the signed baseline records, so it downgrades
     C001 to report-only exactly the same way; an empty set changes nothing.
     """
-    key = _upstream_hash_key(current_text)
-    if not key:
+    keys = _upstream_hash_keys(current_text)
+    if not keys:
         return False
-    if verified and key.lower() in {str(v).lower() for v in verified}:
-        return True
-    try:
-        from ...ioc_baseline import match_upstream_hash
+    verified_lower = {str(v).lower() for v in (verified or ())}
 
-        return bool(match_upstream_hash(key))
-    except Exception:  # noqa: BLE001 - a broken store never raises a finding
-        return False
+    def _match(key: str) -> bool:
+        if key.lower() in verified_lower:
+            return True
+        try:
+            from ...ioc_baseline import match_upstream_hash
+
+            return bool(match_upstream_hash(key))
+        except Exception:  # noqa: BLE001 - a broken store never raises a finding
+            return False
+
+    if changed_checksums is not None:
+        changed = {
+            str(value).strip().strip("'\"").lower()
+            for value in changed_checksums
+        }
+        selected = [(key, checksum) for key, checksum in keys
+                    if checksum in changed]
+        if not selected:
+            return False
+        return all(_match(key) for key, _checksum in selected)
+    return all(_match(key) for key, _checksum in keys)
 
 
 
@@ -409,7 +465,8 @@ def _structural_findings_from_request(request: ScanRequest) -> list[dict]:
     # They run after the aggregate owners above so a change that H024/H091/
     # H001/C004/H019 already names is not repeated.
     missing_self_findings(
-        diff_text, scope_doc, scope_pre, scope_post, add, config)
+        diff_text, scope_doc, scope_pre, scope_post, add, config,
+        maintainer_changed=maintainer_changed)
     srcinfo_version_findings(current_text, tree_manifest, add, diff_text)
 
     # Mildest shape: an isolated checksum insertion whose index does
@@ -529,7 +586,8 @@ def _structural_findings_from_request(request: ScanRequest) -> list[dict]:
                 # than unexplained: report it, never score it.  An
                 # uncorroborated swap keeps the HIGH weight.
                 corroborated = _upstream_hash_corroborated(
-                    current_text, verified_upstream_hashes)
+                    current_text, verified_upstream_hashes,
+                    changed_checksums=cdelta.checksums.gained)
                 add("C001",
                     "Checksum Changed Without Source Change With Stable Version",
                     "INFO" if corroborated else "HIGH", "integrity",
@@ -642,7 +700,8 @@ def _structural_findings_from_request(request: ScanRequest) -> list[dict]:
     _dispatch_families(
         diff_text, config, add, ctx, urlctx, package_name, current_text,
         tree_manifest, source_changes, cdelta, previous_diff,
-        previous_commit, current_commit, whole_recipe)
+        previous_commit, current_commit, whole_recipe,
+        maintainer_changed=maintainer_changed)
     return findings
 
 
@@ -833,7 +892,7 @@ def _provenance_findings(diff_text, current_text, added, provenance_added,
 def _dispatch_families(diff_text, config, add, ctx, urlctx, package_name,
                        current_text, tree_manifest, source_changes, cdelta,
                        previous_diff, previous_commit, current_commit,
-                       whole_recipe):
+                       whole_recipe, maintainer_changed=False):
     """Run the rule families that share the prepared structural context."""
     from ..edges import run_edge_instances
     from ..url_engine import run_url_instances
@@ -872,7 +931,9 @@ def _dispatch_families(diff_text, config, add, ctx, urlctx, package_name,
     _build_flag_findings(diff_text, config or {}, add)
     _function_shadow_findings(diff_text, config or {}, add)
     _reconstruction_findings(diff_text, config or {}, add)
-    _signing_key_findings(diff_text, add)
+    _signing_key_findings(
+        diff_text, add, current_text=current_text,
+        maintainer_changed=maintainer_changed)
     run_edge_instances(ctx, add, only=frozenset({"H075"}))
     run_edge_instances(ctx, add, only=frozenset({"H080"}))
     _delivery_findings(
@@ -892,7 +953,7 @@ def _dispatch_families(diff_text, config, add, ctx, urlctx, package_name,
     _moved_git_ref_findings(diff_text, config or {}, add, current_text=current_text)
     run_edge_instances(ctx, add, only=frozenset({"H071"}))
     _epoch_findings(diff_text, config or {}, add, whole_recipe=whole_recipe,
-                    delta=cdelta)
+                    delta=cdelta, current_text=current_text)
     # H056 reads the current file where the caller has it: an indicator that
     # predates this diff is still a fact about the package being reviewed.
     _ioc_findings(diff_text, package_name, config or {}, add,

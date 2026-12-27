@@ -24,69 +24,69 @@
     },
     "A011": {
       "changelog": "upstream-scan-lane",
-      "decided_in": "",
+      "decided_in": "Unreleased",
       "promoted_in": "0.30.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "rule_id": "A011",
       "signal": "shipped hook/udev/install content in the L9 manifest; needs a corpus rate before it can score",
       "since": "0.28.9",
-      "status": "anergic",
-      "weight": null
+      "status": "promoted",
+      "weight": 0
     },
     "A012": {
       "changelog": "upstream-scan-lane",
-      "decided_in": "",
+      "decided_in": "Unreleased",
       "promoted_in": "0.30.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "rule_id": "A012",
       "signal": "shipped hook/udev/install content in the L9 manifest; needs a corpus rate before it can score",
       "since": "0.28.9",
-      "status": "anergic",
-      "weight": null
+      "status": "promoted",
+      "weight": 0
     },
     "A013": {
       "changelog": "upstream-scan-lane",
-      "decided_in": "",
+      "decided_in": "Unreleased",
       "promoted_in": "0.30.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "rule_id": "A013",
       "signal": "shipped hook/udev/install content in the L9 manifest; needs a corpus rate before it can score",
       "since": "0.28.9",
-      "status": "anergic",
-      "weight": null
+      "status": "promoted",
+      "weight": 0
     },
     "A014": {
       "changelog": "upstream-scan-lane",
-      "decided_in": "",
+      "decided_in": "Unreleased",
       "promoted_in": "0.30.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "rule_id": "A014",
       "signal": "ELF metadata from an artifact/source archive; needs a corpus rate before it can score",
       "since": "0.28.9",
-      "status": "anergic",
-      "weight": null
+      "status": "promoted",
+      "weight": 0
     },
     "A015": {
       "changelog": "upstream-scan-lane",
-      "decided_in": "",
+      "decided_in": "Unreleased",
       "promoted_in": "0.30.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "rule_id": "A015",
       "signal": "ELF metadata from an artifact/source archive; needs a corpus rate before it can score",
       "since": "0.28.9",
-      "status": "anergic",
-      "weight": null
+      "status": "promoted",
+      "weight": 0
     },
     "A016": {
       "changelog": "upstream-scan-lane",
-      "decided_in": "",
+      "decided_in": "Unreleased",
       "promoted_in": "0.31.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "rule_id": "A016",
       "signal": "release-asset divergence; needs a corpus rate and a stable generated-file model",
       "since": "Unreleased",
-      "status": "anergic",
-      "weight": null
+      "status": "promoted",
+      "weight": 0
     },
     "C001": {
       "changelog": "c001-upstream-hash-corroboration",
@@ -112,14 +112,14 @@
     },
     "C035": {
       "changelog": "owned-namespace-occupancy",
-      "decided_in": "",
+      "decided_in": "Unreleased",
       "promoted_in": "0.30.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "rule_id": "C035",
       "signal": "operator-owned namespace source mismatch; needs a corpus rate before it can score",
       "since": "Unreleased",
-      "status": "anergic",
-      "weight": null
+      "status": "promoted",
+      "weight": 0
     },
     "G015": {
       "changelog": "sleeper-adoption-campaign",
@@ -200,14 +200,14 @@
     },
     "H109": {
       "changelog": "secondary-source-execution",
-      "decided_in": "",
+      "decided_in": "Unreleased",
       "promoted_in": "0.31.0",
       "promotion": "run the weekly calibration, then set an explicit weight after a true-positive twin and a quiet benign replay",
       "rule_id": "H109",
       "signal": "secondary-source execution; needs a benign corpus rate before it can score",
       "since": "Unreleased",
-      "status": "anergic",
-      "weight": null
+      "status": "promoted",
+      "weight": 0
     },
     "S011": {
       "changelog": "apoptosis-completion",
@@ -334,10 +334,10 @@
   "catalog_size": 338,
   "corpus_content_sha256": "a4cbea4ef14029c97d7746e2be080a2e5c931502429ee261d974810b35f5cafc",
   "counts": {
-    "adversarial_only": 17,
+    "adversarial_only": 18,
     "cold_only": 45,
-    "measured": 180,
-    "zero_fire": 96
+    "measured": 178,
+    "zero_fire": 97
   },
   "measured_at": "2026-11-02",
   "rules": {
@@ -1284,43 +1284,28 @@
       ],
       "benign_state": "fire",
       "benign_strata": [
-        "appimage_repack",
-        "dependency_heavy",
-        "dkms_kernel",
-        "lang_deep",
-        "signed_sources",
-        "vcs_git"
+        "lang_deep"
       ],
       "disposition": null,
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 11,
+      "fires": 1,
       "id": "C014",
       "pseudo": false,
       "reason": "",
       "series": "C",
       "sources": {
         "cold": {
-          "fires": 11,
+          "fires": 1,
           "strata": [
-            "appimage_repack",
-            "dependency_heavy",
-            "dkms_kernel",
-            "lang_deep",
-            "signed_sources",
-            "vcs_git"
+            "lang_deep"
           ]
         }
       },
       "state": "measured",
       "strata": [
-        "appimage_repack",
-        "dependency_heavy",
-        "dkms_kernel",
-        "lang_deep",
-        "signed_sources",
-        "vcs_git"
+        "lang_deep"
       ],
       "uid": "TS-0022"
     },
@@ -1572,14 +1557,14 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 10,
+      "fires": 8,
       "id": "C021",
       "pseudo": false,
       "reason": "",
       "series": "C",
       "sources": {
         "cold": {
-          "fires": 10,
+          "fires": 8,
           "strata": [
             "lang_deep",
             "lang_ecosystem",
@@ -1731,71 +1716,26 @@
       "uid": "TS-0032"
     },
     "C025": {
-      "benign_sources": [
-        "cold"
-      ],
-      "benign_state": "fire",
-      "benign_strata": [
-        "appimage_repack",
-        "dependency_heavy",
-        "dkms_kernel",
-        "lang_deep",
-        "lang_ecosystem",
-        "large_electron",
-        "maintainer_churn",
-        "multi_client_fetch",
-        "signed_sources",
-        "source_patched",
-        "vcs_git",
-        "vcs_other"
-      ],
-      "disposition": null,
-      "expected_met": true,
+      "benign_sources": [],
+      "benign_state": "zero_fire",
+      "benign_strata": [],
+      "disposition": {
+        "note": "Benign debug/strip flag shapes no longer fire after the MFP fix; covered by the labelled attack corpus.",
+        "phase": "4",
+        "plan": "attack_only",
+        "status": "deferred"
+      },
+      "expected_met": false,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 43,
+      "fires": 0,
       "id": "C025",
       "pseudo": false,
-      "reason": "",
+      "reason": "no benign shape in the locked corpus yet; add a shape stratum, never a rule-targeted sample",
       "series": "C",
-      "sources": {
-        "cold": {
-          "fires": 42,
-          "strata": [
-            "appimage_repack",
-            "dependency_heavy",
-            "dkms_kernel",
-            "lang_deep",
-            "lang_ecosystem",
-            "large_electron",
-            "maintainer_churn",
-            "multi_client_fetch",
-            "signed_sources",
-            "source_patched",
-            "vcs_git",
-            "vcs_other"
-          ]
-        },
-        "malicious": {
-          "fires": 1,
-          "strata": []
-        }
-      },
-      "state": "measured",
-      "strata": [
-        "appimage_repack",
-        "dependency_heavy",
-        "dkms_kernel",
-        "lang_deep",
-        "lang_ecosystem",
-        "large_electron",
-        "maintainer_churn",
-        "multi_client_fetch",
-        "signed_sources",
-        "source_patched",
-        "vcs_git",
-        "vcs_other"
-      ],
+      "sources": {},
+      "state": "zero_fire",
+      "strata": [],
       "uid": "TS-0033"
     },
     "C026": {
@@ -2345,7 +2285,6 @@
         "large_electron",
         "multi_client_fetch",
         "persist_surface",
-        "source_patched",
         "vcs_git",
         "vcs_other"
       ],
@@ -2353,14 +2292,14 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 43,
+      "fires": 40,
       "id": "D003",
       "pseudo": false,
       "reason": "",
       "series": "D",
       "sources": {
         "cold": {
-          "fires": 39,
+          "fires": 36,
           "strata": [
             "appimage_repack",
             "autotools",
@@ -2371,7 +2310,6 @@
             "large_electron",
             "multi_client_fetch",
             "persist_surface",
-            "source_patched",
             "vcs_git",
             "vcs_other"
           ]
@@ -2392,7 +2330,6 @@
         "large_electron",
         "multi_client_fetch",
         "persist_surface",
-        "source_patched",
         "vcs_git",
         "vcs_other"
       ],
@@ -2457,36 +2394,34 @@
       "benign_strata": [
         "bin_repack",
         "data_fonts",
+        "dependency_heavy",
         "dkms_kernel",
         "lang_ecosystem",
-        "large_electron",
         "maintainer_churn",
         "persist_surface",
-        "source_patched",
-        "vcs_git"
+        "source_patched"
       ],
       "disposition": null,
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 35,
+      "fires": 27,
       "id": "E001",
       "pseudo": false,
       "reason": "",
       "series": "E",
       "sources": {
         "cold": {
-          "fires": 35,
+          "fires": 27,
           "strata": [
             "bin_repack",
             "data_fonts",
+            "dependency_heavy",
             "dkms_kernel",
             "lang_ecosystem",
-            "large_electron",
             "maintainer_churn",
             "persist_surface",
-            "source_patched",
-            "vcs_git"
+            "source_patched"
           ]
         }
       },
@@ -2494,13 +2429,12 @@
       "strata": [
         "bin_repack",
         "data_fonts",
+        "dependency_heavy",
         "dkms_kernel",
         "lang_ecosystem",
-        "large_electron",
         "maintainer_churn",
         "persist_surface",
-        "source_patched",
-        "vcs_git"
+        "source_patched"
       ],
       "uid": "TS-0045"
     },
@@ -2511,6 +2445,7 @@
       "benign_state": "fire",
       "benign_strata": [
         "appimage_repack",
+        "autotools",
         "bin_repack",
         "data_fonts",
         "dependency_heavy",
@@ -2521,22 +2456,24 @@
         "persist_surface",
         "signed_sources",
         "source_patched",
-        "vcs_git"
+        "vcs_git",
+        "vcs_other"
       ],
       "disposition": null,
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 39,
+      "fires": 77,
       "id": "E002",
       "pseudo": false,
       "reason": "",
       "series": "E",
       "sources": {
         "cold": {
-          "fires": 38,
+          "fires": 76,
           "strata": [
             "appimage_repack",
+            "autotools",
             "bin_repack",
             "data_fonts",
             "dependency_heavy",
@@ -2547,7 +2484,8 @@
             "persist_surface",
             "signed_sources",
             "source_patched",
-            "vcs_git"
+            "vcs_git",
+            "vcs_other"
           ]
         },
         "malicious": {
@@ -2558,6 +2496,7 @@
       "state": "measured",
       "strata": [
         "appimage_repack",
+        "autotools",
         "bin_repack",
         "data_fonts",
         "dependency_heavy",
@@ -2568,7 +2507,8 @@
         "persist_surface",
         "signed_sources",
         "source_patched",
-        "vcs_git"
+        "vcs_git",
+        "vcs_other"
       ],
       "uid": "TS-0046"
     },
@@ -2578,62 +2518,40 @@
       ],
       "benign_state": "fire",
       "benign_strata": [
-        "autotools",
-        "bin_repack",
-        "dependency_heavy",
         "dkms_kernel",
-        "lang_deep",
         "large_electron",
         "maintainer_churn",
-        "multi_client_fetch",
         "persist_surface",
-        "source_patched",
-        "vcs_git"
+        "source_patched"
       ],
       "disposition": null,
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 37,
+      "fires": 9,
       "id": "E003",
       "pseudo": false,
       "reason": "",
       "series": "E",
       "sources": {
         "cold": {
-          "fires": 36,
+          "fires": 9,
           "strata": [
-            "autotools",
-            "bin_repack",
-            "dependency_heavy",
             "dkms_kernel",
-            "lang_deep",
             "large_electron",
             "maintainer_churn",
-            "multi_client_fetch",
             "persist_surface",
-            "source_patched",
-            "vcs_git"
+            "source_patched"
           ]
-        },
-        "malicious": {
-          "fires": 1,
-          "strata": []
         }
       },
       "state": "measured",
       "strata": [
-        "autotools",
-        "bin_repack",
-        "dependency_heavy",
         "dkms_kernel",
-        "lang_deep",
         "large_electron",
         "maintainer_churn",
-        "multi_client_fetch",
         "persist_surface",
-        "source_patched",
-        "vcs_git"
+        "source_patched"
       ],
       "uid": "TS-0047"
     },
@@ -3871,14 +3789,14 @@
         "dkms_kernel",
         "source_patched"
       ],
-      "fires": 1689,
+      "fires": 1696,
       "id": "H023",
       "pseudo": false,
       "reason": "",
       "series": "H",
       "sources": {
         "cold": {
-          "fires": 1689,
+          "fires": 1696,
           "strata": [
             "autotools",
             "bin_repack",
@@ -3965,13 +3883,11 @@
       "benign_strata": [
         "appimage_repack",
         "autotools",
-        "data_fonts",
         "dependency_heavy",
         "lang_deep",
         "large_electron",
         "maintainer_churn",
         "multi_client_fetch",
-        "persist_surface",
         "source_patched",
         "vcs_git",
         "vcs_other"
@@ -3980,24 +3896,22 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 44,
+      "fires": 29,
       "id": "H025",
       "pseudo": false,
       "reason": "",
       "series": "H",
       "sources": {
         "cold": {
-          "fires": 43,
+          "fires": 28,
           "strata": [
             "appimage_repack",
             "autotools",
-            "data_fonts",
             "dependency_heavy",
             "lang_deep",
             "large_electron",
             "maintainer_churn",
             "multi_client_fetch",
-            "persist_surface",
             "source_patched",
             "vcs_git",
             "vcs_other"
@@ -4012,13 +3926,11 @@
       "strata": [
         "appimage_repack",
         "autotools",
-        "data_fonts",
         "dependency_heavy",
         "lang_deep",
         "large_electron",
         "maintainer_churn",
         "multi_client_fetch",
-        "persist_surface",
         "source_patched",
         "vcs_git",
         "vcs_other"
@@ -4085,14 +3997,14 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 1066,
+      "fires": 1063,
       "id": "H027",
       "pseudo": false,
       "reason": "",
       "series": "H",
       "sources": {
         "cold": {
-          "fires": 1038,
+          "fires": 1035,
           "strata": [
             "appimage_repack",
             "autotools",
@@ -4709,14 +4621,14 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 14,
+      "fires": 15,
       "id": "H043",
       "pseudo": false,
       "reason": "",
       "series": "H",
       "sources": {
         "cold": {
-          "fires": 6,
+          "fires": 7,
           "strata": [
             "bin_repack",
             "lang_deep",
@@ -5877,8 +5789,6 @@
       ],
       "benign_state": "fire",
       "benign_strata": [
-        "appimage_repack",
-        "autotools",
         "maintainer_churn",
         "persist_surface",
         "signed_sources",
@@ -5888,17 +5798,15 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 24,
+      "fires": 12,
       "id": "H078",
       "pseudo": false,
       "reason": "",
       "series": "H",
       "sources": {
         "cold": {
-          "fires": 22,
+          "fires": 10,
           "strata": [
-            "appimage_repack",
-            "autotools",
             "maintainer_churn",
             "persist_surface",
             "signed_sources",
@@ -5912,8 +5820,6 @@
       },
       "state": "measured",
       "strata": [
-        "appimage_repack",
-        "autotools",
         "maintainer_churn",
         "persist_surface",
         "signed_sources",
@@ -7256,14 +7162,14 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 479,
+      "fires": 467,
       "id": "M002",
       "pseudo": false,
       "reason": "",
       "series": "M",
       "sources": {
         "cold": {
-          "fires": 476,
+          "fires": 464,
           "strata": [
             "appimage_repack",
             "autotools",
@@ -7336,14 +7242,14 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 298,
+      "fires": 306,
       "id": "M003",
       "pseudo": false,
       "reason": "",
       "series": "M",
       "sources": {
         "cold": {
-          "fires": 265,
+          "fires": 273,
           "strata": [
             "appimage_repack",
             "autotools",
@@ -8070,14 +7976,14 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 139,
+      "fires": 132,
       "id": "R007",
       "pseudo": false,
       "reason": "",
       "series": "R",
       "sources": {
         "cold": {
-          "fires": 126,
+          "fires": 119,
           "strata": [
             "autotools",
             "bin_repack",
@@ -9701,14 +9607,14 @@
       "expected_strata_met": [
         "signed_sources"
       ],
-      "fires": 9,
+      "fires": 7,
       "id": "T004",
       "pseudo": false,
       "reason": "",
       "series": "T",
       "sources": {
         "cold": {
-          "fires": 8,
+          "fires": 6,
           "strata": [
             "maintainer_churn",
             "persist_surface",
@@ -11218,21 +11124,23 @@
       ],
       "benign_state": "fire",
       "benign_strata": [
+        "lang_deep",
         "maintainer_churn"
       ],
       "disposition": null,
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 3,
+      "fires": 4,
       "id": "X004",
       "pseudo": false,
       "reason": "",
       "series": "X",
       "sources": {
         "cold": {
-          "fires": 2,
+          "fires": 3,
           "strata": [
+            "lang_deep",
             "maintainer_churn"
           ]
         },
@@ -11243,6 +11151,7 @@
       },
       "state": "measured",
       "strata": [
+        "lang_deep",
         "maintainer_churn"
       ],
       "uid": "TS-0235"
@@ -11483,14 +11392,14 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 2,
+      "fires": 3,
       "id": "X012",
       "pseudo": false,
       "reason": "",
       "series": "X",
       "sources": {
         "cold": {
-          "fires": 2,
+          "fires": 3,
           "strata": [
             "multi_client_fetch",
             "persist_surface"
@@ -11829,14 +11738,14 @@
       "expected_met": true,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 9,
+      "fires": 8,
       "id": "X024",
       "pseudo": false,
       "reason": "",
       "series": "X",
       "sources": {
         "cold": {
-          "fires": 9,
+          "fires": 8,
           "strata": [
             "autotools",
             "large_electron",
@@ -12091,43 +12000,26 @@
       "uid": "TS-0263"
     },
     "X033": {
-      "benign_sources": [
-        "cold"
-      ],
-      "benign_state": "fire",
-      "benign_strata": [
-        "appimage_repack",
-        "dkms_kernel",
-        "lang_ecosystem",
-        "persist_surface"
-      ],
-      "disposition": null,
-      "expected_met": true,
+      "benign_sources": [],
+      "benign_state": "adversarial_only",
+      "benign_strata": [],
+      "disposition": {
+        "note": "Adversarial-only evasion rule; measured by the labelled attack corpus.",
+        "phase": "4",
+        "plan": "attack_only",
+        "status": "deferred"
+      },
+      "expected_met": false,
       "expected_strata": [],
       "expected_strata_met": [],
-      "fires": 4,
+      "fires": 0,
       "id": "X033",
       "pseudo": false,
-      "reason": "",
+      "reason": "adversarial-only detection; its benign floor is the refusal floor, and its fixtures are the labelled attack corpus",
       "series": "X",
-      "sources": {
-        "cold": {
-          "fires": 4,
-          "strata": [
-            "appimage_repack",
-            "dkms_kernel",
-            "lang_ecosystem",
-            "persist_surface"
-          ]
-        }
-      },
-      "state": "measured",
-      "strata": [
-        "appimage_repack",
-        "dkms_kernel",
-        "lang_ecosystem",
-        "persist_surface"
-      ],
+      "sources": {},
+      "state": "adversarial_only",
+      "strata": [],
       "uid": "TS-0264"
     },
     "X034": {

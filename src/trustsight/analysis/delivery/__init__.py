@@ -656,6 +656,14 @@ def edge_undeclared_provenance_execution(ctx, add) -> None:
     total silence.
     """
     source_basenames = ctx.source_basenames
+    removed: set[str] = set()
+    for line in map(str, split_lines(ctx.diff_text)):
+        if not line.startswith("-") or line.startswith("---"):
+            continue
+        for m in _SOURCE_EXEC_RE.finditer(_strip_comment(line[1:])):
+            raw = next((g for g in m.groups() if g), None)
+            if raw:
+                removed.add(_norm_path(raw))
     written: set[str] = set()
     for i, line in enumerate(ctx.lines):
         if line.startswith("-") or i in ctx.heredoc_body:
@@ -695,11 +703,15 @@ def edge_undeclared_provenance_execution(ctx, add) -> None:
             # files; a relative script inside it (``cd ../ndiff; python
             # ndifftest.py``) has provenance from the checkout, not nowhere.
             # Only an explicitly ``$srcdir``-rooted name is a bare download.
-            if (not _BUILD_ROOT_RE.search(raw)
-                    and ctx.current_text
-                    and _VCS_SOURCE_RE.search(ctx.current_text)):
+            if not _BUILD_ROOT_RE.search(raw) and (
+                    ctx.source_basenames or ctx.extraction_dirs
+                    or (ctx.current_text
+                        and _VCS_SOURCE_RE.search(ctx.current_text))):
                 continue
             path = _norm_path(raw)
+            # Re-added from the pre-diff recipe: the execution is not new.
+            if path in removed:
+                continue
             # Only a ``$srcdir``-root file: legitimate build scripts live
             # inside the unpacked tree (``$srcdir/pkg-ver/stage.sh``) or
             # are reached by a relative path after ``cd``; the root is
@@ -728,6 +740,32 @@ def edge_undeclared_provenance_execution(ctx, add) -> None:
                 position=fn, path=path)
             return
 
+_SCRIPT_SOURCE_ROOTS = (
+    "${srcdir}/", "$srcdir/", "${startdir}/", "$startdir/",
+    "${PWD}/", "$PWD/", "${BUILDDIR}/", "$BUILDDIR/",
+)
+
+
+def _script_lies_in_pinned_source(raw: str, extraction_dirs) -> bool:
+    """True when the executed script is unpacked from a checksummed archive.
+
+    ``package()`` running a relative tree path after ``cd "$pkgname-$pkgver"``
+    (beam-tv's packaging helper), or a ``$srcdir/<archive-dir>/...`` path, runs
+    bytes the source checksum pins even though this analysis never read them.
+    A ``$srcdir``-root file is a separate download and stays unread.
+    """
+    cleaned = raw.strip("\"'")
+    for root in _SCRIPT_SOURCE_ROOTS:
+        if cleaned.startswith(root):
+            rest = cleaned[len(root):]
+            return any(rest.startswith(f"{name}/") for name in extraction_dirs)
+    if cleaned.startswith("./"):
+        cleaned = cleaned[2:]
+    if cleaned.startswith("/") or cleaned.startswith("$"):
+        return False
+    return "/" in cleaned
+
+
 def edge_unread_execution(ctx, add) -> None:
     """W001/H094 predicate over the shared graph context.
 
@@ -738,6 +776,9 @@ def edge_unread_execution(ctx, add) -> None:
     """
     committed = {os.path.basename(name.rstrip("/"))
                  for name, _head in (ctx.tree_manifest or ())}
+    pinned_source_tree = (
+        bool(ctx.source_basenames) and not ctx.unpinned_source_basenames
+    )
 
     for i, line in enumerate(ctx.lines):
         fn = ctx.scopes.within(i, _BUILD_FUNCTIONS)
@@ -762,7 +803,10 @@ def edge_unread_execution(ctx, add) -> None:
         # subject: W001 is what is left when nothing else could speak.
         if base in ctx.source_basenames or base in committed:
             continue
-        if fn in _PACKAGING_FUNCTIONS:
+        if (fn == "package" and pinned_source_tree
+                and _script_lies_in_pinned_source(raw, ctx.extraction_dirs)):
+            continue
+        if fn == "package":
             add("H094", "Unread Script Executed During Packaging", "HIGH",
                 "execution",
                 f"{fn}() runs {raw}, whose content was never read, while "

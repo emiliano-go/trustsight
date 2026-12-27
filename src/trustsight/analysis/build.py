@@ -399,6 +399,9 @@ _OTHER_BUILD_FLAG_RE = re.compile(
 _ENV_SUBVERSION_MED_RE = re.compile(
     r"(?<!:)\b(?:CFLAGS|LDFLAGS|MAKEFLAGS|PATH)\s*(?:\+?=)",
 )
+#: Environment changes outside build/package tooling (notably check()-only
+#: LD_LIBRARY_PATH for in-tree test binaries) are not build subversion.
+_ENV_SUBVERSION_FUNCTIONS = ("build", "prepare", "package")
 
 # H004 - sudo at a command position.  `sudo` is executed, not mentioned,
 # only when it starts a command: line start, after `;`/`&&`/`||`/`|`, or
@@ -838,7 +841,7 @@ def _build_findings(diff_text, config, add, current_text=None, ctx=None) -> None
             continue
         # A PKGBUILD is sourced as a script; a top-level assignment runs
         # before any function and is the same subversion as one inside it.
-        if not (scopes.within(i, _CRITICAL_FUNCTIONS)
+        if not (scopes.within(i, _ENV_SUBVERSION_FUNCTIONS)
                 or scopes.direct(i) is None):
             continue
         path = ctx.line_files.get(i)
@@ -846,18 +849,31 @@ def _build_findings(diff_text, config, add, current_text=None, ctx=None) -> None
             from ..file_kinds import is_shell_file
             if not is_shell_file(path):
                 continue
+        if (i in getattr(ctx, "heredoc_body", ())
+                or i in getattr(ctx, "printed_heredoc", ())):
+            continue
         body = _strip_comment(line)
-        if _ENV_SUBVERSION_HIGH_RE.search(body):
+        # Text quoted in a sed/grep expression is not an environment
+        # assignment; the variable name in a real `VAR="..."` assignment
+        # sits outside the quote and still matches.
+        probe = _blank_quoted(body)
+        if _ENV_SUBVERSION_HIGH_RE.search(probe):
             # A loader path extended from the staged tree (or /usr, /opt) is
             # ordinary toolchain plumbing; only an unmatched LD_PRELOAD or an
             # untrusted prefix is the subversion this rule claims.
             trusted_loader = (
-                _LD_PRELOAD_RE.search(body) is None
+                _LD_PRELOAD_RE.search(probe) is None
                 and is_trusted_path_append(body, "LD_LIBRARY_PATH", lines, i)
             )
             if not trusted_loader:
                 high_found = True
-        if _ENV_SUBVERSION_MED_RE.search(body):
+        med_match = _ENV_SUBVERSION_MED_RE.search(probe)
+        # Appending warning/include flags to the distribution's CFLAGS is
+        # normal packaging; replacing the set is the subversion H025 claims.
+        if (med_match is not None and "+=" in med_match.group(0)
+                and not med_match.group(0).lstrip().startswith("PATH")):
+            med_match = None
+        if med_match is not None:
             trusted_path = (
                 _OTHER_BUILD_FLAG_RE.search(body) is None
                 and is_trusted_path_append(body, "PATH", lines, i)

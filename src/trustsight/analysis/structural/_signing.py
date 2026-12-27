@@ -11,7 +11,8 @@ _VALIDPGPKEYS_ENTRY_RE = re.compile(r"[\'\"]([A-Fa-f0-9]{8,40})[\'\"]")
 
 _VALIDPGPKEYS_LINE_RE = re.compile(r"^\s*validpgpkeys\s*=|^\s*validpgpkeys\s*=?\s*\(", re.IGNORECASE)
 
-def _signing_key_findings(diff_text: str, add) -> None:
+def _signing_key_findings(diff_text: str, add, current_text: str = "",
+                          maintainer_changed: bool = False) -> None:
     """The set of keys trusted to sign this package's sources changed (H078).
 
     ``validpgpkeys`` is the list of key fingerprints whose signature makepkg
@@ -30,6 +31,8 @@ def _signing_key_findings(diff_text: str, add) -> None:
     being switched on, so it is reported as a neutral fact at INFO rather
     than as a finding against the package.
     """
+    from ...signing_keys import documented_rotation, signed_source_declared
+
     added_keys: set[str] = set()
     removed_keys: set[str] = set()
     had_keys_before = False
@@ -80,6 +83,14 @@ def _signing_key_findings(diff_text: str, add) -> None:
     genuinely_added = added_keys - removed_keys
     genuinely_removed = removed_keys - added_keys
     if not genuinely_added:
+        return
+    if not genuinely_removed:
+        if (signed_source_declared(diff_text, current_text)
+                and not maintainer_changed):
+            return
+    if (genuinely_removed
+            and documented_rotation(diff_text, genuinely_added, genuinely_removed)
+            and not maintainer_changed):
         return
     keys = ", ".join(sorted(k[-8:] for k in genuinely_added))
     line_no = find_line_in_diff(diff_text, r"validpgpkeys")

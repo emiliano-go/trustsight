@@ -355,6 +355,33 @@ _EPOCH_ASSIGN_RE = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 
+_EPOCH_MIGRATION_RE = re.compile(
+    r"(?i)\b(?:epoch|version\s+scheme|versioning|date(?:d)?\s+version"
+    r"|migrat(?:e|ed|ing|ion)|renumber|sorts?\s+above)\b"
+)
+
+
+def _epoch_migration_documented(diff_text: str,
+                                current_text: str | None = None) -> bool:
+    """True when the recipe documents why the epoch is being introduced."""
+    from ..diffdoc import parse_diff_lines
+    from ..tokenizer import split_lines
+
+    try:
+        lines = parse_diff_lines(split_lines(diff_text or "")).lines
+    except Exception:  # noqa: BLE001 - unreadable diff cannot document
+        lines = ()
+    added_comments = [
+        line.content for line in lines
+        if line.side == "add" and line.content.lstrip().startswith("#")
+    ]
+    if current_text:
+        added_comments.extend(
+            line for line in map(str, split_lines(current_text))
+            if line.lstrip().startswith("#")
+        )
+    return any(_EPOCH_MIGRATION_RE.search(line) for line in added_comments)
+
 
 def _epoch_introduced(diff_text: str) -> tuple[bool, str | None]:
     """Return ``(introduced, value)``: was ``epoch=`` absent before the diff
@@ -415,7 +442,7 @@ def _epoch_removed_unchanged(diff_text: str) -> tuple[bool, str | None]:
 
 
 def _epoch_findings(diff_text: str, config, add, whole_recipe: bool = False,
-                    delta=None) -> None:
+                    delta=None, current_text: str | None = None) -> None:
     """A diff introduces ``epoch=`` where none existed (H063, MEDIUM).
 
     Introducing an epoch overrides the version ordering: a nonzero epoch
@@ -463,6 +490,9 @@ def _epoch_findings(diff_text: str, config, add, whole_recipe: bool = False,
     if not introduced:
         return
     severity = "MEDIUM" if value and value != "0" else "INFO"
+    if severity == "MEDIUM" and _epoch_migration_documented(
+            diff_text, current_text):
+        severity = "INFO"
     # An epoch introduced together with a pkgver move is the policy
     # remedy for a version scheme that stopped ordering (mycel-bin):
     # the epoch exists because pkgver alone quit working, so the pair

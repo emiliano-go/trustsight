@@ -184,7 +184,11 @@ def upstream_manifest_findings(
                 file=path, added=_names(manifest.added),
                 removed=_names(manifest.removed))
 
-        if manifest.remote_added and not _NON_DEPENDENCY_PATH_RE.search(path):
+        # Lockfile entries are resolved transitive metadata, not a package's
+        # declared source: a version bump that resolves to a different mirror
+        # or registry spelling is not a new upstream source of this package.
+        if (manifest.remote_added and not _is_lockfile(path)
+                and not _NON_DEPENDENCY_PATH_RE.search(path)):
             fresh = tuple(sorted(set(manifest.remote_added) - emitted_hosts))
             if fresh:
                 emitted_hosts.update(fresh)
@@ -202,7 +206,17 @@ def upstream_manifest_findings(
         # (sciverse).  The host is what the rule actually claims changed.
         _u011: dict[str, list[str]] = {}
         for change in manifest.origin_changes:
-            _dest = change.rsplit("->", 1)[-1].strip()
+            detail = change.rsplit(": ", 1)[-1] if ": " in change else change
+            old_origin, _, new_origin = detail.partition("->")
+            old_host = old_origin.strip().split("/", 1)[0]
+            new_host = new_origin.strip().split("/", 1)[0]
+            # A lockfile records resolved transitive tarballs; a version bump
+            # that stays on the same registry is metadata, not a declared
+            # source move. A host change in a lockfile is still a real origin
+            # change and keeps firing.
+            if _is_lockfile(path) and old_host == new_host:
+                continue
+            _dest = new_origin.strip()
             _host = _dest.split("/", 1)[0] if "/" in _dest else _dest
             _u011.setdefault(_host, []).append(change)
         for _host, _changes in _u011.items():

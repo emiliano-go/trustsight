@@ -2,16 +2,16 @@
   "benign_above_threshold_pct": 6.7,
   "benign_zero_rate_pct": 76.0,
   "calibration": {
-    "benign_above_threshold_pct": 6.5,
+    "benign_above_threshold_pct": 6.3,
     "benign_p95": 30,
-    "benign_zero_rate_pct": 76.3,
+    "benign_zero_rate_pct": 76.6,
     "corpus_diffs": 8393,
     "labelled_fixtures": 213,
     "malicious_minimum": 20,
     "malicious_p5": 40,
-    "ruleset_trigger_rate_pct": 28.2,
+    "ruleset_trigger_rate_pct": 27.8,
     "separation_margin": 10,
-    "threshold_percentile": 93.5
+    "threshold_percentile": 93.7
   },
   "doc_claims": {
     "README.md": [
@@ -102,8 +102,8 @@
     "source_urls": 195023
   },
   "tests": {
-    "count": 10017,
-    "files": 308
+    "count": 10107,
+    "files": 312
   },
   "threshold_percentile": 93.3
 }

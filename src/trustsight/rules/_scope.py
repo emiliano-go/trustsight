@@ -439,6 +439,12 @@ _INERT_URL_RULES = frozenset({"R046", "R047", "R152"})
 #: ``url=``/``*_url=`` scalar.  That URL is package metadata, not a fetched
 #: source; ankaios's project homepage on github.io fired R152.
 _URL_DECLARATION_RULES = frozenset({"R003", "R046", "R047", "R048", "R152"})
+#: R152 asks whether the recipe's fetched sources come from a free-hosting
+#: or dynamic-DNS host.  Only a URL inside a ``source=()`` array is a
+#: source; documentation links and install-banner text are not.
+_SOURCE_ARRAY_LINE_RE = re.compile(
+    r"^\s*source(?:_[a-z0-9_]+)?\s*\+?=\s*\(", re.IGNORECASE,
+)
 
 #: Rules that make no sense inside an install scriptlet.  A hook runs as
 #: root on the *target* system after pacman unpacks the package, so an
@@ -519,6 +525,108 @@ def _r058_destination_is_surface(item: str) -> bool:
     return bool(_R058_SURFACE_RE.match(destination))
 
 
+#: R099's cleanup trap: `trap 'rm -rf "$scratch"' EXIT` after a mktemp
+#: assignment is the idiomatic scratch cleanup in check()/package().
+_R099_MKTEMP_ASSIGN_RE = re.compile(
+    r"(?:^|[;\s])([A-Za-z_][A-Za-z0-9_]*)=\$\(\s*mktemp\b"
+)
+_R099_TRAP_RE = re.compile(r"^trap\s+(['\"])(.*?)\1")
+_R099_RM_RE = re.compile(r"^\s*rm\s+(?:-[-\w]+\s+)*")
+_R099_VAR_RE = re.compile(r"\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?")
+
+
+def _r099_mktemp_cleanup_lines(raw_diff_lines, raw_indices, fn_map):
+    """Split-line indices whose trap only cleans a mktemp scratch directory."""
+    out: set[int] = set()
+    mktemp_vars: dict[str, set[str]] = {}
+    for raw_index, line in enumerate(raw_diff_lines):
+        if line.startswith("-"):
+            continue
+        split_index = (
+            raw_indices[raw_index]
+            if raw_indices is not None and raw_index < len(raw_indices)
+            else raw_index
+        )
+        fn = fn_map.get(split_index)
+        raw_body = line[1:] if line[:1] in "+ " else line
+        body = _strip_comment(raw_body).strip()
+        for match in _R099_MKTEMP_ASSIGN_RE.finditer(body):
+            if fn:
+                mktemp_vars.setdefault(fn, set()).add(match.group(1))
+        trap = _R099_TRAP_RE.match(body)
+        if (trap and fn in ("check", "package")
+                and _R099_RM_RE.match(trap.group(2))):
+            used = set(_R099_VAR_RE.findall(trap.group(2)))
+            if used & mktemp_vars.get(fn, set()):
+                out.add(split_index)
+    return out
+
+
+_R043_BASE64_RE = re.compile(r"\bbase64\s+(?:-d|--decode)\b")
+_R043_PIPE_SHELL_RE = re.compile(
+    r"\|\s*(?:env\s+|sudo\s+|command\s+)*(?:/(?:usr/)?bin/)?"
+    r"(?:ba|z|da|k|fi)?sh\b|\|\s*(?:python[23]?|perl|ruby|node|php|lua)\b",
+    re.IGNORECASE,
+)
+_R043_STATIC_ASSIGN_RE = re.compile(
+    r"^\s*(?:export\s+|local\s+|readonly\s+)?([A-Za-z_][A-Za-z0-9_]*)="
+    r"(['\"])([A-Za-z0-9+/=_\-]{12,})\2\s*$"
+)
+_R043_VAR_RE = re.compile(r"\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?")
+_R043_TARGET_RE = re.compile(
+    r"\.(?:der|pem|crt|cer|pub|sig|asc)\b"
+    r"|/[\w.$-]*(?:key|pubkey|cert|signature|sig)\b",
+    re.IGNORECASE,
+)
+
+
+def _r043_benign_lines(raw_diff_lines, raw_indices, fn_map):
+    """Lines that decode a public key, certificate, or static constant.
+
+    The rule's subject is a blob whose decoded bytes are then run or trusted
+    blindly.  Material whose destination is a key/certificate/signature file,
+    or whose source is a literal constant in the recipe, is not that shape.
+    A decode still piped into a shell stays claimed.
+    """
+    out: set[int] = set()
+    split_for_raw: list[int] = []
+    static_vars: set[str] = set()
+    for raw_index, line in enumerate(raw_diff_lines):
+        split_index = (
+            raw_indices[raw_index]
+            if raw_indices is not None and raw_index < len(raw_indices)
+            else raw_index
+        )
+        split_for_raw.append(split_index)
+        raw_body = line[1:] if line[:1] in "+ " else line
+        body = _strip_comment(raw_body).strip()
+        assignment = _R043_STATIC_ASSIGN_RE.match(body)
+        if assignment:
+            static_vars.add(assignment.group(1))
+    for raw_index, line in enumerate(raw_diff_lines):
+        if line.startswith("-"):
+            continue
+        split_index = split_for_raw[raw_index]
+        raw_body = line[1:] if line[:1] in "+ " else line
+        body = _strip_comment(raw_body).strip()
+        if not _R043_BASE64_RE.search(body) or _R043_PIPE_SHELL_RE.search(body):
+            continue
+        if _R043_TARGET_RE.search(body):
+            out.add(split_index)
+            continue
+        refs = set(_R043_VAR_RE.findall(body))
+        if refs and refs <= static_vars:
+            out.add(split_index)
+            continue
+        if not refs and re.search(
+            r"\bbase64\s+(?:-d|--decode)\s*(?:<<<|<<\s*)?"
+            r"['\"]?[A-Za-z0-9+/=]{16,}",
+            body,
+        ):
+            out.add(split_index)
+    return out
+
+
 def apply_rules(
     resolved_strings: list[str],
     raw_diff_lines: list[str],
@@ -580,14 +688,47 @@ def apply_rules(
     # _HOOK_SCRIPTLET_EXCLUDED_RULES can skip them: `+++ b/<name>` opens a
     # section and the next such header (or EOF) closes it.
     hook_raw: set[int] = set()
+    pkgbuild_or_install_raw: set[int] = set()
     _hook_file = False
+    _pkgbuild_or_install = False
     for _i, _ln in enumerate(raw_diff_lines):
         if _ln.startswith("+++ "):
-            _hook_file = _ln[4:].strip().endswith(".install")
+            _path = _ln[4:].strip()
+            _hook_file = _path.endswith(".install")
+            _pkgbuild_or_install = _hook_file or _path.endswith("PKGBUILD")
         if _hook_file:
             hook_raw.add(_i)
+        if _pkgbuild_or_install:
+            pkgbuild_or_install_raw.add(_i)
     hook_lines = (
         {to_split[i] for i in hook_raw} if to_split is not None else hook_raw
+    )
+    pkgbuild_or_install_lines = (
+        {to_split[i] for i in pkgbuild_or_install_raw}
+        if to_split is not None else pkgbuild_or_install_raw
+    )
+    r099_benign = _r099_mktemp_cleanup_lines(
+        raw_diff_lines, raw_indices, fn_map)
+    r043_benign = _r043_benign_lines(raw_diff_lines, raw_indices, fn_map)
+    source_raw: set[int] = set()
+    in_source = False
+    source_depth = 0
+    for _i, _ln in enumerate(raw_diff_lines):
+        body = _strip_comment(_ln[1:] if _ln[:1] in "+- " else _ln)
+        if not in_source:
+            if not _SOURCE_ARRAY_LINE_RE.match(body):
+                continue
+            source_depth = body.count("(") - body.count(")")
+            source_raw.add(_i)
+            in_source = source_depth > 0
+        else:
+            source_depth += body.count("(") - body.count(")")
+            source_raw.add(_i)
+            if source_depth <= 0:
+                in_source = False
+    source_lines = (
+        {to_split[i] for i in source_raw} if to_split is not None
+        else source_raw
     )
 
     # Printed-heredoc body lines, in the same split-lines domain as the
@@ -733,6 +874,10 @@ def apply_rules(
 
         for idx, item in candidates:
             if compiled.search(item):
+                if rule["id"] == "R099" and idx in r099_benign:
+                    continue
+                if rule["id"] == "R043" and idx in r043_benign:
+                    continue
                 if rule["id"] in _HOOK_SCRIPTLET_EXCLUDED_RULES \
                         and idx in hook_lines:
                     # A chmod/setcap on an absolute path inside a hook is
@@ -782,6 +927,9 @@ def apply_rules(
                     if not item.startswith("+++") and not re.match(
                             r"install\s*=", stripped_item):
                         continue
+                if (rule["id"] == "R152" and idx not in source_lines
+                        and idx in pkgbuild_or_install_lines):
+                    continue
                 if rule_scope and not _scope_matches(
                     rule_scope, idx, ctx_map, fn_map, caller_map
                 ):

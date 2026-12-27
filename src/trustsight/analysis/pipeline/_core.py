@@ -198,8 +198,13 @@ def scan_recipe(scan: ScanInput, config: dict) -> ScanResult:
     from ..temporal import t_domain_findings, t_key_findings, t_key_rotation
 
     change_data = change_delta_obj.to_dict()
-    triggered_rules.extend(t_key_findings(change_data, config))
-    triggered_rules.extend(t_key_rotation(change_data))
+    triggered_rules.extend(t_key_findings(
+        change_data, config, diff_text=clamp_text(diff_text),
+        current_text=clamp_text(recipe_text),
+        maintainer_changed=scan.maintainer_changed))
+    triggered_rules.extend(t_key_rotation(
+        change_data, diff_text=clamp_text(diff_text),
+        maintainer_changed=scan.maintainer_changed))
     triggered_rules.extend(t_domain_findings(scan.maintainer, config))
 
     triggered_rules.extend(

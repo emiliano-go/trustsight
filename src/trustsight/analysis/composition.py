@@ -257,6 +257,43 @@ _NAMING_CLUSTER_MEMBERS: dict[str, str] = {
     "H026": "new maintainer without prior history",
 }
 
+#: Rules that restate the same underlying identity fact.  Counting both
+#: members of a pair would turn one claim into a "cluster".
+_IDENTITY_FACT_GROUPS: dict[str, str] = {
+    "D004": "provides/replaces claim",
+    "H064": "provides/replaces claim",
+    "U003": "upstream manifest origin",
+    "U004": "upstream manifest origin",
+    "U011": "upstream manifest origin",
+    "H053": "name/repo divergence",
+    "H059": "name/repo divergence",
+}
+
+#: Rule categories that describe observed behaviour rather than identity,
+#: provenance or configuration.
+_BEHAVIOUR_CATEGORIES = frozenset({
+    "fetch-and-execution", "obfuscation", "deception",
+    "install-and-persist", "staging-and-recon", "sabotage", "crossfire",
+})
+
+
+def _behavioural_signal(rule: dict) -> bool:
+    """True when *rule* is a weight-bearing behavioural claim."""
+    from ..categories import category_of
+
+    rid = str(rule.get("rule_id") or "")
+    if not rid or rid in _NAMING_CLUSTER_MEMBERS:
+        return False
+    category = category_of(rid)
+    if category is None or str(category.value) not in _BEHAVIOUR_CATEGORIES:
+        return False
+    severity = str(rule.get("severity") or "").upper()
+    if severity in ("", "INFO", "LOW"):
+        return False
+    if rule.get("weight_override") == 0:
+        return False
+    return True
+
 
 def _naming_cluster_threshold(config=None) -> int:
     """Return the H098 signal threshold from thresholds.toml."""
@@ -274,11 +311,23 @@ def naming_cluster_annotation(triggered_rules: list[dict], config=None) -> dict 
     H029 is appended, so it sees the name finding, and it is never fed back
     into H027/H043, which keep their own counts.
     """
-    present = [
-        f"{rid} ({label})"
-        for rid, label in _NAMING_CLUSTER_MEMBERS.items()
-        if any(r.get("rule_id") == rid for r in triggered_rules)
-    ]
+    identity: dict[str, str] = {}
+    for rid, label in _NAMING_CLUSTER_MEMBERS.items():
+        if any(r.get("rule_id") == rid for r in triggered_rules):
+            fact = _IDENTITY_FACT_GROUPS.get(rid, rid)
+            identity.setdefault(fact, f"{rid} ({label})")
+    behavioural: list[str] = []
+    seen_behaviour: set[str] = set()
+    for rule in triggered_rules:
+        if not _behavioural_signal(rule):
+            continue
+        rid = str(rule.get("rule_id") or "")
+        if rid not in seen_behaviour:
+            seen_behaviour.add(rid)
+            behavioural.append(f"{rid} (behavioural signal)")
+    if not identity or not behavioural:
+        return None
+    present = list(identity.values()) + behavioural
     if len(present) < _naming_cluster_threshold(config):
         return None
     return stamp({

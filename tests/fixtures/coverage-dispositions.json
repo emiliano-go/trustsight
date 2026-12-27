@@ -150,6 +150,12 @@
     "plan": "add_benign_shape",
     "status": "deferred"
   },
+  "C025": {
+    "note": "Benign debug/strip flag shapes no longer fire after the MFP fix; covered by the labelled attack corpus.",
+    "phase": "4",
+    "plan": "attack_only",
+    "status": "deferred"
+  },
   "C027": {
     "note": "Add a packaging shape that contains the benign context; Phase 2.",
     "phase": "2",
@@ -1320,6 +1326,12 @@
     "note": "Search the AUR for a legitimate use; otherwise mark attack_only.",
     "phase": "4",
     "plan": "triage_benign_twin",
+    "status": "deferred"
+  },
+  "X033": {
+    "note": "Adversarial-only evasion rule; measured by the labelled attack corpus.",
+    "phase": "4",
+    "plan": "attack_only",
     "status": "deferred"
   },
   "X034": {

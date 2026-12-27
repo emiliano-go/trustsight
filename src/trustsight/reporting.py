@@ -97,6 +97,13 @@ def is_trivial(fact, findings: Sequence[dict] | None = None) -> bool:
     """Apply the shared trivial-update definition."""
     if not fact.diff_summary.files_changed:
         return True
+    # A new source URL or provenance/history context is not a trivial update
+    # even though the context-only rows contribute no score.
+    if any(
+        getattr(entry, "rule_id", "") in ("NOVELTY", "SOURCE_BUCKET")
+        for entry in (getattr(fact, "score_breakdown", ()) or ())
+    ):
+        return False
     for finding in findings if findings is not None else finding_rows(fact):
         if finding.get("present_before"):
             continue

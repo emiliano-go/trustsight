@@ -534,7 +534,10 @@ def analyze_package_text(
             "params": {"notes": ambiguous},
             "weight_override": 0,
         }))
-    post_filter_findings = list(_temporal_findings(temporal, pkg_name, False))
+    post_filter_findings = list(_temporal_findings(
+        temporal, pkg_name, False,
+        diff_text=diff_text, current_text=new_pkgbuild,
+    ))
     post_filter_findings.extend(longitudinal_findings(
         diff_text, pkg_name, breaks, config,
         current_text=new_pkgbuild,

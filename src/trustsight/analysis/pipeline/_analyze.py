@@ -380,7 +380,10 @@ def analyze_package(
     new_pkg = _package_is_new(project, head_commit, pkg_name)
     if new_pkg:
         post_filter_findings.append(new_pkg)
-    revived = _stale_revival(project, old_commit, head_commit)
+    revived = _stale_revival(
+        project, old_commit, head_commit,
+        diff_text=diff_text, current_text=head_pkgbuild,
+    )
     if revived:
         post_filter_findings.append(revived)
 

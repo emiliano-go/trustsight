@@ -225,7 +225,30 @@ def isolated_checksum_insertion(pre, post, name: str):
     new_src = post.arrays.get("source", ())
     if not (old_ck and new_ck and old_src and new_src):
         return None
+    # The pairing must have been aligned before the change.  A package whose
+    # checksum array was already a different length (a partial hunk, or a
+    # pre-existing misalignment) cannot prove this diff perturbed the slots.
+    if len(old_ck) != len(old_src):
+        return None
     if not (_is_subsequence(old_ck, new_ck) and _is_subsequence(old_src, new_src)):
+        return None
+    # Repeated values such as several SKIP entries make the insertion slot
+    # ambiguous: deleting any one of the equal neighbours reproduces the old
+    # array, so an index comparison cannot claim a slot moved.
+    def _insertion_positions(old_values, new_values) -> set[int]:
+        if len(new_values) != len(old_values) + 1:
+            return set()
+        positions = set()
+        for index in range(len(new_values)):
+            if new_values[:index] + new_values[index + 1:] == old_values:
+                positions.add(index)
+        return positions
+
+    ck_positions = _insertion_positions(old_ck, new_ck)
+    src_positions = _insertion_positions(old_src, new_src)
+    if not ck_positions or not src_positions:
+        return None
+    if len(ck_positions) != 1 or len(src_positions) != 1:
         return None
     ck_idx = _first_insertion_index(old_ck, new_ck)
     src_idx = _first_insertion_index(old_src, new_src)

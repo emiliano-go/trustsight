@@ -24,6 +24,7 @@ objects are only emitted by ``update_properties`` once a value has held for
 """
 
 import json
+import re
 
 from ..config import (
     DEFAULT_SECURITY_RELEVANT_FLAGS,
@@ -122,7 +123,9 @@ def _vendored_in_diff(diff_text: str, removed_deps: set[str]) -> set[str]:
     return vendored
 
 
-def _h049_findings(breaks: list) -> list[dict]:
+def _h049_findings(breaks: list, diff_text: str = "",
+                   current_text: str | None = None,
+                   version_moved: bool = False) -> list[dict]:
     """One H049 finding for the source property changes in this cycle.
 
     ``source_hosts`` and ``source_orgs`` are two views of the same source
@@ -137,42 +140,32 @@ def _h049_findings(breaks: list) -> list[dict]:
         changed.append((break_, old, new))
     if not changed:
         return []
-    # An org set that only *lost* entries while the host set stayed the same
-    # is not a source move: it is the representation change from counting a
-    # non-forge path segment as an owner (or an existing database losing those
-    # entries).  A real move adds an owner or changes the host, and still
-    # fires; an empty new set was already skipped above.
-    hosts_changed = any(break_.key == "source_hosts" for break_, _, _ in changed)
-    if hosts_changed:
-        # Adding a source host is an expansion, not an origin move: the
-        # previous hosts remain.  A project that starts shipping one more
-        # artifact from its own release host is not changing where its
-        # source comes from (proxmox-backup-client, 2026-11-06).  The new
-        # host is still classified by SOURCE_BUCKET, so an unknown host is
-        # not hidden.  A replacement or removal still fires below.
-        host_changes = [
-            (old, new) for break_, old, new in changed
-            if break_.key == "source_hosts"
-        ]
-        if host_changes and all(
-            old and set(new) > set(old) for old, new in host_changes
-        ):
-            changed = [
-                (break_, old, new) for break_, old, new in changed
-                if break_.key != "source_hosts"
-                and not (break_.key == "source_orgs" and set(new) <= set(old))
-            ]
-            if not changed:
-                return []
-            hosts_changed = False
-    if not hosts_changed:
-        changed = [
-            (break_, old, new)
-            for break_, old, new in changed
-            if not (break_.key == "source_orgs" and set(new) <= set(old))
-        ]
-        if not changed:
-            return []
+    # A version release is the ordinary moment an upstream moves a source
+    # between hosts or registry spellings; that is a relocation, not a
+    # standing-source hijack.  A host change at a stable version still fires.
+    if version_moved:
+        return []
+    # Only a replacement of a declared origin is a source move.  Adding a
+    # mirror or extra host (or dropping a secondary one) leaves every
+    # declared origin in place.
+    real_origin_change = any(
+        (old - new) and (new - old) for _, old, new in changed
+    )
+    if not real_origin_change:
+        return []
+    # A maintainer-documented mirror is the same project behind another
+    # host; the recipe says so, so it is not an unexplained origin change.
+    text = "\n".join(part for part in (diff_text, current_text) if part)
+    if re.search(r"(?i)\bmirror\b", text) and re.search(
+            r"(?i)\b_?mirror\b|\b_mirror\s*=", text):
+        return []
+    changed = [
+        (break_, old, new)
+        for break_, old, new in changed
+        if not (break_.key == "source_orgs" and set(new) <= set(old))
+    ]
+    if not changed:
+        return []
     keys = [key for key in _H049_KEYS if any(b.key == key for b, _, _ in changed)]
     triggers = [
         {
@@ -228,7 +221,9 @@ def longitudinal_findings(
         "pkgdesc_tokens", "build_system_markers", "build_line_count",
     )
     findings: list[dict] = _h049_findings(
-        [break_ for break_ in gated if break_.key in _H049_KEYS]
+        [break_ for break_ in gated if break_.key in _H049_KEYS],
+        diff_text=diff_text, current_text=current_text,
+        version_moved=version_moved,
     )
     for break_ in gated:
         if break_.key in _H049_KEYS:

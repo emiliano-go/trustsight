@@ -149,6 +149,8 @@ def _temporal_findings(
     temporal: TemporalContext,
     pkg_name: str,
     is_new_package: bool,
+    diff_text: str = "",
+    current_text: str | None = None,
 ) -> list[dict]:
     """Generate temporal findings (H020, H021, H022) from TemporalContext."""
     findings: list[dict] = []
@@ -184,6 +186,10 @@ def _temporal_findings(
             and temporal.previous_modified > 0):
         gap_days = (temporal.last_modified - temporal.previous_modified) / 86400
         if gap_days > 365:
+            from ...analysis.temporal import _revival_diff_is_risky
+
+            if not _revival_diff_is_risky(diff_text, current_text):
+                return findings
             findings.append(stamp({
                 "rule_id": "H022",
                 "name": "Stale Package Revived",

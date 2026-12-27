@@ -255,7 +255,8 @@ def _package_is_new(project, head_commit, pkg_name=None):
     return None
 
 
-def _stale_revival(project, old_commit, head_commit):
+def _stale_revival(project, old_commit, head_commit,
+                   diff_text: str = "", current_text: str | None = None):
     if not old_commit or not head_commit:
         return None
     try:
@@ -265,7 +266,7 @@ def _stale_revival(project, old_commit, head_commit):
         if old is None or head is None:
             return None
         gap_days = (head.commit_time - old.commit_time) / 86400
-        if gap_days > 365:
+        if gap_days > 365 and _revival_diff_is_risky(diff_text, current_text):
             return stamp({
                 "rule_id": "H022",
                 "name": "Stale Package Revived",
@@ -277,3 +278,42 @@ def _stale_revival(project, old_commit, head_commit):
     except (GitSandboxUnavailable, GitOpError):
         note_stage_failure("temporal")
     return None
+
+
+def _revival_diff_is_risky(diff_text: str, current_text: str | None) -> bool:
+    """A revival is only a scored revival when the new diff is risky.
+
+    Reviving a dormant package to refresh an upstream release is ordinary
+    maintenance.  The finding describes a takeover-shaped revival, so it
+    needs a new capability (fetch/execution), a changed source host, or
+    another build-time risk in the revival diff.  A caller that supplies no
+    diff (the direct history predicate) keeps the historical behaviour.
+    """
+    if not diff_text:
+        return True
+    try:
+        from .structural._hygiene import capability_in_diff
+
+        if capability_in_diff(diff_text, current_text):
+            return True
+    except Exception:  # noqa: BLE001 - a parse failure must not hide the revival
+        pass
+    try:
+        from ..differ._sources import extract_urls_from_diff
+        from ..buckets import canonical_host
+        from urllib.parse import urlsplit
+
+        urls = extract_urls_from_diff(diff_text)
+        def _source_host(url: str) -> str:
+            value = str(url or "")
+            if "://" not in value:
+                return ""
+            return canonical_host(urlsplit(value).netloc) or ""
+
+        added_hosts = {_source_host(url) for url in urls.added_urls}
+        removed_hosts = {_source_host(url) for url in urls.removed_urls}
+        if (added_hosts - removed_hosts) - {""}:
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    return False

@@ -107,6 +107,68 @@ _CHECKSUM_ARRAY_RE = re.compile(
     re.IGNORECASE,
 )
 
+#: Dependency lockfiles are resolver output, not authored source.  Their
+#: versioned digests and tarball names are metadata the entropy series must
+#: not read as an encoded or obfuscated payload.
+_LOCKFILE_NAMES = frozenset({
+    "package-lock.json", "npm-shrinkwrap.json", "yarn.lock",
+    "pnpm-lock.yaml", "bun.lock", "bun.lockb", "cargo.lock", "poetry.lock",
+    "uv.lock", "pdm.lock", "pipfile.lock", "pylock.toml", "go.sum",
+    "go.work.sum", "gemfile.lock", "composer.lock", "pubspec.lock",
+    "mix.lock", "stack.yaml.lock", "shard.lock", "package.resolved",
+    "cabal.project.freeze", "flake.lock", "gradle.lockfile", "conan.lock",
+    "conda-lock.yml", "renv.lock", "paket.lock", "packages.lock.json",
+    "deno.lock",
+})
+
+#: Files whose bodies are generated or minified by a tool, not written by
+#: the package author.  The entropy series reads authored text only.
+_GENERATED_PATH_RE = re.compile(
+    r"(?:^|/)(?:dist|generated|node_modules|vendor|__pycache__)/"
+    r"|\.min\.(?:js|css|mjs|cjs)$"
+    r"|(?:^|/)[^/]*\.(?:bundle|bundle\.min)\.js$"
+    r"|\.js\.map$|\.css\.map$"
+    r"|(?:^|/)\.srcinfo$",
+    re.IGNORECASE,
+)
+
+
+def _is_lockfile_path(path: str) -> bool:
+    base = str(path or "").rsplit("/", 1)[-1].lower()
+    return (base in _LOCKFILE_NAMES
+            or base.endswith((".lock", ".lockb", ".sum"))
+            or base.endswith("-lock.json")
+            or base.endswith(("lock.yaml", "lock.yml")))
+
+
+def _is_generated_path(path: str) -> bool:
+    return bool(_GENERATED_PATH_RE.search(str(path or "")))
+
+
+def _looks_minified(line: str) -> bool:
+    """A long, dense single line is minified output, not authored code."""
+    if len(line) < 1000:
+        return False
+    return line.count(";") >= 20 or len(line.split()) <= 2
+
+
+def _entropy_text(diff_text: str) -> str:
+    """Added text from authored files, without lockfiles or minified blobs."""
+    from ..diffdoc import parse_diff_lines
+    from ..tokenizer import split_lines
+
+    out: list[str] = []
+    for line in parse_diff_lines(split_lines(diff_text)).lines:
+        if line.side != "add":
+            continue
+        path = getattr(line, "file", "") or ""
+        if _is_lockfile_path(path) or _is_generated_path(path):
+            continue
+        if _looks_minified(line.content):
+            continue
+        out.append(line.content)
+    return "\n".join(out)
+
 
 def strip_checksum_arrays(text: str) -> str:
     """Drop checksum digests before the text statistics run.
@@ -139,10 +201,55 @@ def strip_checksum_arrays(text: str) -> str:
     return "\n".join(out)
 
 
+_RECIPE_METADATA_NAMES = frozenset({
+    "pkgname", "pkgbase", "pkgver", "pkgrel", "epoch", "pkgdesc", "arch",
+    "url", "license", "depends", "makedepends", "checkdepends", "optdepends",
+    "provides", "conflicts", "replaces", "source", "noextract", "backup",
+    "options", "install", "changelog", "groups", "validpgpkeys",
+    "md5sums", "sha1sums", "sha224sums", "sha256sums", "sha384sums",
+    "sha512sums", "b2sums",
+})
+
+_ASSIGNMENT_LINE_RE = re.compile(
+    r"^\s*(?:export\s+|local\s+)?([A-Za-z_][A-Za-z0-9_]{2,})\s*\+?=(.*)$"
+)
+_GENERATED_VALUE_RE = re.compile(
+    r"(?:\b[0-9a-f]{8,}\b|\b\d+\.\d+(?:\.\d+)*\b)", re.IGNORECASE
+)
+_HEX_IDENT_RE = re.compile(r"[0-9a-f]{8,}", re.IGNORECASE)
+
+
+def _identifier_names(text: str) -> list[str]:
+    """New identifier names, excluding generated/system/metadata identifiers."""
+    generated: set[str] = set()
+    for line in text.splitlines():
+        match = _ASSIGNMENT_LINE_RE.match(line)
+        if not match:
+            continue
+        name, value = match.group(1), match.group(2)
+        # A hash or dotted version assigned to a name means the name labels a
+        # generated value (``_commit=07e5...``, ``_gradio=6.32.0``), not a
+        # code identifier a packer chose.
+        if _GENERATED_VALUE_RE.search(value.strip().strip("'\"")):
+            generated.add(name)
+
+    raw = _IDENT_RE.findall(text)
+    raw += re.findall(
+        r"\bread\s+(?:-\S+\s+)*([A-Za-z_][A-Za-z0-9_]{2,})\b", text
+    )
+    names = []
+    for name in raw:
+        if name in _RECIPE_METADATA_NAMES or name in generated:
+            continue
+        if name.isupper() or _HEX_IDENT_RE.search(name):
+            continue
+        names.append(name)
+    return names
+
+
 def identifier_entropy(text: str) -> float:
     """Shannon entropy (bits/char) of the newly assigned identifier names."""
-    names = _IDENT_RE.findall(text)
-    names += re.findall(r"\bread\s+(?:-\S+\s+)*([A-Za-z_][A-Za-z0-9_]{2,})\b", text)
+    names = _identifier_names(text)
     if not names:
         return 0.0
     joined = "".join(names)
@@ -162,7 +269,7 @@ def identifier_bigram_entropy(text: str) -> float:
     statistic separates them more reliably than the first (the same argument
     that makes conditional entropy outperform raw entropy in the literature).
     """
-    names = _IDENT_RE.findall(text)
+    names = _identifier_names(text)
     if not names:
         return 0.0
     joined = "".join(names)
@@ -184,7 +291,7 @@ def entropy_findings(diff_text: str, config, add) -> None:
     value, never the content.
     """
     thresholds = _thresholds(config)
-    text = added_text(diff_text)
+    text = _entropy_text(diff_text)
     text = strip_checksum_arrays(text)
     if not text:
         return

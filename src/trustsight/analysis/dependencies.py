@@ -319,9 +319,13 @@ def _dependency_findings(diff_text, package_name, config, add, current_text=None
             # part of the recorded analysis, so its order must not depend
             # on the set's internal layout.
             novel = sorted(d for d, r in zip(all_new, rarities, strict=True) if r > 0.5)
-            add("H030", "Dependency-Set Expansion", "MEDIUM", "dependency",
-                f"diff adds {len(novel)} novel/rare deps: {novel}",
-                n_novel=len(novel), novel_names=", ".join(novel))
+            # A routine dependency-heavy refresh (a new upstream release
+            # pulling its well-known ecosystem set) is not an expansion of
+            # the dependency surface: the rule is about novel/rare names.
+            if novel:
+                add("H030", "Dependency-Set Expansion", "MEDIUM", "dependency",
+                    f"diff adds {len(novel)} novel/rare deps: {novel}",
+                    n_novel=len(novel), novel_names=", ".join(novel))
 
     _scope_expansion_findings(
         diff_text, package_name, config, add,
@@ -395,8 +399,10 @@ def _dependency_findings(diff_text, package_name, config, add, current_text=None
                             field=field, dep_name=name)
 
     if "D003" in wanted:
-        network = (added_deps.get("makedepends", set())
-                   | added_deps.get("checkdepends", set())) & _network_tools(config)
+        # Check-only tooling runs in check(), not in build(); adding a test
+        # client is not a build-time fetch.  Only makedepends can add a
+        # network reach to the build itself.
+        network = added_deps.get("makedepends", set()) & _network_tools(config)
         # A VCS client the recipe already needs to fetch its own source is not
         # a new network capability.  Keep curl/wget and every other fetch tool.
         network -= _vcs_tools(current_text or diff_text, package_name)

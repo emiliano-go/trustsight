@@ -204,22 +204,28 @@ def upstream_manifest_findings(
         # the ~25 @rollup/* platform artifacts of one package emitted
         # 25 U011 findings and scored 100 for a same-host bump
         # (sciverse).  The host is what the rule actually claims changed.
-        # A lockfile records what the resolver picked (transitive tarballs and
-        # registry index spellings), not what this package declares.  Its
-        # origin churn is transitive metadata; compare declared manifests.
-        if not _is_lockfile(path):
-            _u011: dict[str, list[str]] = {}
-            for change in manifest.origin_changes:
-                _dest = change.rsplit("->", 1)[-1].strip()
-                _host = _dest.split("/", 1)[0] if "/" in _dest else _dest
-                _u011.setdefault(_host, []).append(change)
-            for _host, _changes in _u011.items():
-                _change = _changes[0]
-                if len(_changes) > 1:
-                    _change = f"{_changes[0]} (+{len(_changes) - 1} more for {_host})"
-                add("U011", "Upstream Origin Changed", "MEDIUM",
-                    "dependency-manifest", f"{path}: {_change}",
-                    file=path, change=_change)
+        _u011: dict[str, list[str]] = {}
+        for change in manifest.origin_changes:
+            detail = change.rsplit(": ", 1)[-1] if ": " in change else change
+            old_origin, _, new_origin = detail.partition("->")
+            old_host = old_origin.strip().split("/", 1)[0]
+            new_host = new_origin.strip().split("/", 1)[0]
+            # A lockfile records resolved transitive tarballs; a version bump
+            # that stays on the same registry is metadata, not a declared
+            # source move. A host change in a lockfile is still a real origin
+            # change and keeps firing.
+            if _is_lockfile(path) and old_host == new_host:
+                continue
+            _dest = new_origin.strip()
+            _host = _dest.split("/", 1)[0] if "/" in _dest else _dest
+            _u011.setdefault(_host, []).append(change)
+        for _host, _changes in _u011.items():
+            _change = _changes[0]
+            if len(_changes) > 1:
+                _change = f"{_changes[0]} (+{len(_changes) - 1} more for {_host})"
+            add("U011", "Upstream Origin Changed", "MEDIUM",
+                "dependency-manifest", f"{path}: {_change}",
+                file=path, change=_change)
 
         if manifest.integrity_changes or (
                 manifest.status == "removed" and _is_lockfile(path)):

@@ -92,7 +92,6 @@ def test_unrelated_established_provides_is_still_a_hijack(monkeypatch):
         "trustsight.analysis.dependencies.dependency_observation_count",
         lambda name: 0,
     )
-    old = "pkgname=mypkg\npkgver=1\npkgdesc='a small tool'\n"
     new = (
         "pkgname=mypkg\npkgver=1\npkgdesc='a small tool'\n"
         "provides=('openssl')\n"

@@ -118,11 +118,20 @@ def _replace_diff(path: str, old: str, new: str) -> str:
     return f"--- a/{path}\n+++ b/{path}\n" + "\n".join(body) + "\n"
 
 
-def test_u011_ignores_lockfile_registry_churn():
+def test_u011_ignores_lockfile_same_registry_version_churn():
+    old = _package_lock("1.6.1")
+    new = _package_lock("1.6.2")
+    manifest = [("PKGBUILD", b"x"), ("package-lock.json", old.encode())]
+    assert "U011" not in _ids(
+        _replace_diff("package-lock.json", old, new), _HEAD, manifest=manifest,
+    )
+
+
+def test_u011_still_fires_when_lockfile_registry_host_moves():
     old = _package_lock("1.6.1")
     new = _package_lock("1.6.1", registry="registry.evil.example")
     manifest = [("PKGBUILD", b"x"), ("package-lock.json", old.encode())]
-    assert "U011" not in _ids(
+    assert "U011" in _ids(
         _replace_diff("package-lock.json", old, new), _HEAD, manifest=manifest,
     )
 

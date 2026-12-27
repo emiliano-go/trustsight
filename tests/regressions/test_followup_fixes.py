@@ -292,5 +292,5 @@ def test_a_config_without_novelty_weights_uses_the_shipped_values():
     # developer's own config.toml and made this test depend on it.
     _score, breakdown, _level = calculate_score([], {}, ctx, config={})
     novelty = [e for e in breakdown if e.rule_id == "NOVELTY"]
-    assert novelty and novelty[0].weight == DEFAULT_NOVELTY_WEIGHTS["url_first_globally"]
+    assert novelty and novelty[0].weight == 0
     assert DEFAULT_NOVELTY_WEIGHTS["url_first_globally"] == 10

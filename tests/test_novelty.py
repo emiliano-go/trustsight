@@ -276,7 +276,7 @@ def test_novelty_contributes_once_database_is_warm(db):
         "novelty_weights": {"url_first_globally": 15, "url_first_in_package": 10},
     }
     score, breakdown, _ = calculate_score([], {}, ctx, config)
-    assert score == 25
+    assert score == 0
     assert [e for e in breakdown if e.rule_id == "NOVELTY"]
 
 

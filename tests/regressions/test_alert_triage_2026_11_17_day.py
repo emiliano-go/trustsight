@@ -112,12 +112,11 @@ def test_c011_still_fires_on_a_third_party_bin_source():
 
 # --- D003: test-only HTTP clients are not build-time fetch capability -----
 
-def test_d003_keeps_covering_checkdepends_by_design():
-    """The rule deliberately covers the test surface: `checkdepends=('npm')`
-    can fetch at check time.  python-posthog's aiohttp/httpx stay reported."""
+def test_d003_ignores_check_only_tooling():
+    """D003 follows build-time reach; checkdepends run in check(), not build()."""
     before = _HEAD + "build() {\n  make\n}\n"
     after = _HEAD + "checkdepends=('npm')\nbuild() {\n  make\n}\n"
-    assert "D003" in {rule for rule, _w in _findings(before, after)}
+    assert "D003" not in {rule for rule, _w in _findings(before, after)}
 
 
 # --- D004: python-X providing X is the same tool --------------------------

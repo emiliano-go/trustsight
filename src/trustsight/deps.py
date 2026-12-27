@@ -16,7 +16,6 @@ from .diffdoc import parse_diff_lines
 from .tokenizer import split_lines
 from .tokenizer import resolve_added_lines
 from .tokenizer import resolve_removed_lines
-from .tokenizer import split_lines
 DEP_FIELDS = (
     "depends", "makedepends", "optdepends", "checkdepends",
     # Not dependencies, but parsed by the same machinery: `provides`,

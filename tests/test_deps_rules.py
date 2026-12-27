@@ -372,9 +372,9 @@ def test_d003_covers_registry_capable_managers(enabled, rules, manager):
     assert "D003" in fired(diff, enabled, rules)
 
 
-def test_d003_covers_checkdepends(enabled, rules):
+def test_d003_ignores_check_only_tooling(enabled, rules):
     diff = HEADER + "+checkdepends=('npm')\n"
-    assert "D003" in fired(diff, enabled, rules)
+    assert "D003" not in fired(diff, enabled, rules)
 
 
 def test_h016_silent_when_source_is_declared_with_a_compound_assignment(enabled, rules):

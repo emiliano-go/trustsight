@@ -138,7 +138,12 @@ def _has_install_hook(diff_text: str) -> bool:
 
 
 def _without_notice_only_install_modifications(findings, diff_text: str):
-    """Keep R007 for behaviour changes, not hooks that only print notices."""
+    """Keep R007 for behaviour changes, not inert hook edits.
+
+    A hook that only prints notices or guards on the installed version is
+    not a behaviour change.  The finding can name the hook file header or
+    the ``install=`` declaration that wires it, so read both shapes.
+    """
     from .delivery import install_hook_notice_only
 
     kept = []
@@ -149,8 +154,15 @@ def _without_notice_only_install_modifications(findings, diff_text: str):
         evidence = finding.get("evidence") or {}
         match = str(evidence.get("match") or finding.get("match") or "")
         header = re.fullmatch(r"\+\+\+\s+b/(.+\.install)", match.strip())
-        if not header or not install_hook_notice_only(
-                diff_text, header.group(1).rsplit("/", 1)[-1]):
+        if header:
+            hook_name = header.group(1).rsplit("/", 1)[-1]
+        else:
+            declared = re.search(
+                r"install\s*=\s*[\"']?([^\s\"']+\.install)", match)
+            hook_name = (
+                declared.group(1).rsplit("/", 1)[-1] if declared else ""
+            )
+        if not hook_name or not install_hook_notice_only(diff_text, hook_name):
             kept.append(finding)
     return kept
 

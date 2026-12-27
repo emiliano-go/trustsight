@@ -656,6 +656,14 @@ def edge_undeclared_provenance_execution(ctx, add) -> None:
     total silence.
     """
     source_basenames = ctx.source_basenames
+    removed: set[str] = set()
+    for line in ctx.diff_text.splitlines():
+        if not line.startswith("-") or line.startswith("---"):
+            continue
+        for m in _SOURCE_EXEC_RE.finditer(_strip_comment(line[1:])):
+            raw = next((g for g in m.groups() if g), None)
+            if raw:
+                removed.add(_norm_path(raw))
     written: set[str] = set()
     for i, line in enumerate(ctx.lines):
         if line.startswith("-") or i in ctx.heredoc_body:
@@ -695,11 +703,15 @@ def edge_undeclared_provenance_execution(ctx, add) -> None:
             # files; a relative script inside it (``cd ../ndiff; python
             # ndifftest.py``) has provenance from the checkout, not nowhere.
             # Only an explicitly ``$srcdir``-rooted name is a bare download.
-            if (not _BUILD_ROOT_RE.search(raw)
-                    and ctx.current_text
-                    and _VCS_SOURCE_RE.search(ctx.current_text)):
+            if not _BUILD_ROOT_RE.search(raw) and (
+                    ctx.source_basenames or ctx.extraction_dirs
+                    or (ctx.current_text
+                        and _VCS_SOURCE_RE.search(ctx.current_text))):
                 continue
             path = _norm_path(raw)
+            # Re-added from the pre-diff recipe: the execution is not new.
+            if path in removed:
+                continue
             # Only a ``$srcdir``-root file: legitimate build scripts live
             # inside the unpacked tree (``$srcdir/pkg-ver/stage.sh``) or
             # are reached by a relative path after ``cd``; the root is

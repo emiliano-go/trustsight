@@ -159,6 +159,10 @@ def _non_executing_client(body: str, match) -> bool:
     from ..crossfire._common import _split_commands
     from ..delivery import _PACKAGE_MANAGER_FETCH_RE
 
+    # An option or assignment value (``./configure --cpu=host``) names a
+    # setting, not a DNS client being run.
+    if match.start() and body[match.start() - 1] in "=-":
+        return True
     offset = 0
     for part in _split_commands(body):
         start = body.find(part, offset)
@@ -203,6 +207,7 @@ def capability_in_diff(diff_text: str, current_text: str | None = None) -> str |
         _BUILD_FUNCTIONS,
         _H072_BENIGN_EXEC,
         _collect_executions,
+        _declared_extraction_dirs,
         _declared_source_basenames,
         _matches_declared_source,
         _FETCH_CLIENT_RE,
@@ -214,17 +219,47 @@ def capability_in_diff(diff_text: str, current_text: str | None = None) -> str |
     lines = resolve_added_lines(diff_text)
     scopes = ScopeResolver(lines, _recipe_lines(current_text))
     source_basenames = _declared_source_basenames(diff_text, current_text)
+    extraction_dirs = _declared_extraction_dirs(diff_text, current_text)
+    has_sources = bool(source_basenames or extraction_dirs)
+    previous_executions: set[str] = set()
+    for raw in diff_text.splitlines():
+        if not raw.startswith("-") or raw.startswith("---"):
+            continue
+        for path in _collect_executions(strip_comment(raw[1:])):
+            previous_executions.add(path)
+    changed_dir: set[str] = set()
     for i, line in enumerate(lines):
         fn = scopes.within(i, _BUILD_FUNCTIONS)
-        if not line.startswith("+") or fn is None:
+        if fn is None:
             continue
-        body = strip_comment(line[1:])
+        line_body = strip_comment(line[1:] if line[:1] in "+ " else line)
+        cd = re.match(r"^\s*(?:cd|pushd)\s+([^\s;&|]+)", line_body)
+        if cd:
+            target = cd.group(1).strip("\"'")
+            if not target.startswith(("/", "$", "~")):
+                changed_dir.add(fn)
+        if not line.startswith("+"):
+            continue
+        # check() only runs tests; a new test tool is not a build capability.
+        if fn == "check":
+            continue
+        body = line_body
         if body.strip().strip("\"',") in dependency_entry_texts(current_text):
             continue
         client = _FETCH_CLIENT_RE.search(body)
         if client and not _non_executing_client(body, client):
             return f"a network fetch ({client.group(0)[:40]})"
         for path in _collect_executions(body):
+            # The same execution already existed before this diff: a moved
+            # or rewritten block is not a new capability introduced here.
+            if path in previous_executions:
+                continue
+            # A relative path with a directory component is inside the
+            # declared source tree (or VCS checkout), so its content is
+            # covered by the source checksum rather than being a new
+            # unverified artifact.
+            if has_sources and "/" in path and fn in changed_dir:
+                continue
             # A standard system path is not a new capability: the system
             # binary is neither fetched by this diff nor part of the
             # package.  `electron44`'s launcher was read as a C001 signal.

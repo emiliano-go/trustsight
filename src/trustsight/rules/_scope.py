@@ -439,6 +439,12 @@ _INERT_URL_RULES = frozenset({"R046", "R047", "R152"})
 #: ``url=``/``*_url=`` scalar.  That URL is package metadata, not a fetched
 #: source; ankaios's project homepage on github.io fired R152.
 _URL_DECLARATION_RULES = frozenset({"R003", "R046", "R047", "R048", "R152"})
+#: R152 asks whether the recipe's fetched sources come from a free-hosting
+#: or dynamic-DNS host.  Only a URL inside a ``source=()`` array is a
+#: source; documentation links and install-banner text are not.
+_SOURCE_ARRAY_LINE_RE = re.compile(
+    r"^\s*source(?:_[a-z0-9_]+)?\s*\+?=\s*\(", re.IGNORECASE,
+)
 
 #: Rules that make no sense inside an install scriptlet.  A hook runs as
 #: root on the *target* system after pacman unpacks the package, so an
@@ -694,6 +700,26 @@ def apply_rules(
     r099_benign = _r099_mktemp_cleanup_lines(
         raw_diff_lines, raw_indices, fn_map)
     r043_benign = _r043_benign_lines(raw_diff_lines, raw_indices, fn_map)
+    source_raw: set[int] = set()
+    in_source = False
+    source_depth = 0
+    for _i, _ln in enumerate(raw_diff_lines):
+        body = _strip_comment(_ln[1:] if _ln[:1] in "+- " else _ln)
+        if not in_source:
+            if not _SOURCE_ARRAY_LINE_RE.match(body):
+                continue
+            source_depth = body.count("(") - body.count(")")
+            source_raw.add(_i)
+            in_source = source_depth > 0
+        else:
+            source_depth += body.count("(") - body.count(")")
+            source_raw.add(_i)
+            if source_depth <= 0:
+                in_source = False
+    source_lines = (
+        {to_split[i] for i in source_raw} if to_split is not None
+        else source_raw
+    )
 
     # Printed-heredoc body lines, in the same split-lines domain as the
     # raw candidates below: the helper reads +/-/plain line text, so run
@@ -891,6 +917,8 @@ def apply_rules(
                     if not item.startswith("+++") and not re.match(
                             r"install\s*=", stripped_item):
                         continue
+                if rule["id"] == "R152" and idx not in source_lines:
+                    continue
                 if rule_scope and not _scope_matches(
                     rule_scope, idx, ctx_map, fn_map, caller_map
                 ):

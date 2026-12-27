@@ -707,7 +707,19 @@ def addendum4_findings(diff_text, scope_doc, pre, post, source_changes,
     # G7 (C025): a hardening option gained.
     gained_options = array_diff(
         pre.arrays.get("options", ()), post.arrays.get("options", ())).gained
-    hardening = sorted(set(gained_options) & _HARDENING_OPTIONS)
+    # !debug, !strip and !lto describe debug-info/optimisation choices, not
+    # a mitigation on the installed binary.  Only count one when the recipe
+    # switches a previously enabled option off; declaring it for the first
+    # time is not a hardening regression.
+    old_options = {
+        str(option).strip("\"'") for option in pre.arrays.get("options", ())
+    }
+    hardening = sorted(
+        option for option in set(gained_options) & _HARDENING_OPTIONS
+        if (option[1:] in old_options
+            if option in {"!debug", "!strip", "!lto"}
+            else True)
+    )
     # A prebuilt (-bin) recipe ships upstream binaries: !strip/!debug
     # there describes the artifact, not a build the recipe hardened
     # away (ztty).  Only charge recipes that compile something.

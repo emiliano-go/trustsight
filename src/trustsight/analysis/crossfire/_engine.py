@@ -692,8 +692,16 @@ def crossfire_techniques(diff_text: str, current_text: str | None = None) -> dic
         # PATH.  `_blank_quoted` keeps `$(...)` in double quotes, because
         # that substitution really runs.
         x024_body = _blank_quoted(probe) if _PRINTER_LINE_RE.match(probe) else probe
+        x024_tooling = (
+            not (path and path.endswith((".install", ".hook")))
+        )
+        x024_check_loader = (
+            enclosing.get(index) == "check"
+            and re.search(r"\bLD_LIBRARY_PATH\s*\+?=", x024_body,
+                          re.IGNORECASE) is not None
+        )
         indirect = X024_RE.search(x024_body)
-        if (indirect is not None
+        if (indirect is not None and x024_tooling and not x024_check_loader
                 and not _x024_is_passthrough(x024_body, indirect)
                 and not _x024_is_benign_build_path(x024_body, indirect)
                 and not _x024_is_benign_path_suffix(x024_body, indirect)

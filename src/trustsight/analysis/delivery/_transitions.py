@@ -116,7 +116,8 @@ _HOOK_SAFE_LINE_RE = re.compile(
     # a cache changes nothing an attacker can use (trilium-cn-bin).
     r"command\s+-[vV]\b|update-desktop-database|update-mime-database|"
     r"gtk-update-icon-cache|xdg-desktop-menu|xdg-icon-resource|fc-cache|"
-    r"if|then|else|elif|fi|\[\[?|\]\]?)",
+    r"if|then|else|elif|fi|\[\[?|\]\]?|"
+    r"case|esac|exit|return|&&|\|\|)",
     re.IGNORECASE,
 )
 _CAT_LINE_RE = re.compile(r"^\s*cat\b")
@@ -134,6 +135,13 @@ _HOOK_DANGER_RE = re.compile(
     r"\b(?:curl|wget|nc|ncat|socat|bash|sh|zsh|dash|ksh|python3?|perl|ruby|node|"
     r"php|lua|chmod|chown|chattr|rm|mv|cp|install|ln|mkdir|touch|tee|dd|"
     r"systemctl|pacman|unshare|sudo|su|doas|eval|source)\b|(?:^|[;&|]\s*)\."
+)
+#: A hook that only compares versions (makepkg's ``$1``/``$2`` or
+#: ``vercmp``) and prints a migration notice has no behaviour to score.
+_HOOK_VERSION_GUARD_RE = re.compile(
+    r"\bvercmp\b|\bexit\b|\breturn\b|^\s*(?:case|esac)\b|"
+    r"\$\{?[12]\}?(?![0-9])|\$\{?pkgver\}?",
+    re.IGNORECASE,
 )
 
 
@@ -199,7 +207,8 @@ def install_hook_notice_only(diff_text: str, hook_name: str = "") -> bool:
             if call and call.group(1) in defined:
                 continue
             if _HOOK_SAFE_LINE_RE.match(line):
-                if _HOOK_CACHE_REFRESH_RE.match(line):
+                if (_HOOK_CACHE_REFRESH_RE.match(line)
+                        or _HOOK_VERSION_GUARD_RE.search(line)):
                     saw_inert = True
                 continue
             # A command not on the safe list is behaviour, not a notice.

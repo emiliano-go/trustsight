@@ -1719,7 +1719,12 @@
       "benign_sources": [],
       "benign_state": "zero_fire",
       "benign_strata": [],
-      "disposition": null,
+      "disposition": {
+        "note": "Benign debug/strip flag shapes no longer fire after the MFP fix; covered by the labelled attack corpus.",
+        "phase": "4",
+        "plan": "attack_only",
+        "status": "deferred"
+      },
       "expected_met": false,
       "expected_strata": [],
       "expected_strata_met": [],
@@ -11998,7 +12003,12 @@
       "benign_sources": [],
       "benign_state": "adversarial_only",
       "benign_strata": [],
-      "disposition": null,
+      "disposition": {
+        "note": "Adversarial-only evasion rule; measured by the labelled attack corpus.",
+        "phase": "4",
+        "plan": "attack_only",
+        "status": "deferred"
+      },
       "expected_met": false,
       "expected_strata": [],
       "expected_strata_met": [],

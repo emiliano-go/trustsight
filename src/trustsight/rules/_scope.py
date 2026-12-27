@@ -688,14 +688,24 @@ def apply_rules(
     # _HOOK_SCRIPTLET_EXCLUDED_RULES can skip them: `+++ b/<name>` opens a
     # section and the next such header (or EOF) closes it.
     hook_raw: set[int] = set()
+    pkgbuild_or_install_raw: set[int] = set()
     _hook_file = False
+    _pkgbuild_or_install = False
     for _i, _ln in enumerate(raw_diff_lines):
         if _ln.startswith("+++ "):
-            _hook_file = _ln[4:].strip().endswith(".install")
+            _path = _ln[4:].strip()
+            _hook_file = _path.endswith(".install")
+            _pkgbuild_or_install = _hook_file or _path.endswith("PKGBUILD")
         if _hook_file:
             hook_raw.add(_i)
+        if _pkgbuild_or_install:
+            pkgbuild_or_install_raw.add(_i)
     hook_lines = (
         {to_split[i] for i in hook_raw} if to_split is not None else hook_raw
+    )
+    pkgbuild_or_install_lines = (
+        {to_split[i] for i in pkgbuild_or_install_raw}
+        if to_split is not None else pkgbuild_or_install_raw
     )
     r099_benign = _r099_mktemp_cleanup_lines(
         raw_diff_lines, raw_indices, fn_map)
@@ -917,7 +927,8 @@ def apply_rules(
                     if not item.startswith("+++") and not re.match(
                             r"install\s*=", stripped_item):
                         continue
-                if rule["id"] == "R152" and idx not in source_lines:
+                if (rule["id"] == "R152" and idx not in source_lines
+                        and idx in pkgbuild_or_install_lines):
                     continue
                 if rule_scope and not _scope_matches(
                     rule_scope, idx, ctx_map, fn_map, caller_map

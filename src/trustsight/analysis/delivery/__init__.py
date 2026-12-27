@@ -657,7 +657,7 @@ def edge_undeclared_provenance_execution(ctx, add) -> None:
     """
     source_basenames = ctx.source_basenames
     removed: set[str] = set()
-    for line in ctx.diff_text.splitlines():
+    for line in split_lines(ctx.diff_text):
         if not line.startswith("-") or line.startswith("---"):
             continue
         for m in _SOURCE_EXEC_RE.finditer(_strip_comment(line[1:])):

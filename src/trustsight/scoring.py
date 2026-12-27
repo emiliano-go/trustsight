@@ -511,13 +511,13 @@ def calculate_score(
             bucket_modifier = modifier
             bucket_url, bucket_name = url, bucket
     if bucket_url is not None:
-        # Provenance is context for the reader, not a scored finding of its
-        # own: the bucket prior can never push a package over the alert bar.
+        base += bucket_modifier
+        severity = "INFO" if bucket_modifier <= 0 else "MEDIUM"
         breakdown.append(
             ScoreEntry(
                 rule_id="SOURCE_BUCKET",
-                severity="INFO",
-                weight=0,
+                severity=severity,
+                weight=bucket_modifier,
                 reason=f"Source URL classified as {bucket_name} ({bucket_url})",
             )
         )
@@ -533,10 +533,12 @@ def calculate_score(
             )
         )
 
-    # Novelty is a *prior* (B-series): the accumulated history is context
-    # for the reader, not a standalone scored finding.  First-seen URLs and
-    # maintainers stay visible at weight 0 so a fresh artefact is still
-    # explained, without the prior alone raising a package's score.
+    # Novelty is a *prior* (B-series): it reads accumulated instrument
+    # history, and the security model treats poisoned history as something
+    # that can only quiet the novelty tier, never silence a rule.  Gating it
+    # on corroboration (zeroing a novel-only signal) would open exactly the
+    # blind window that model forbids, so it stays scored; the alerting bar
+    # (the benign p95) is what keeps a prior from alone crossing it.
     novelty_weights = config.get("novelty_weights", {})
     m = maturity(novelty.observation_count)
     if novelty.url_first_seen_globally:
@@ -545,13 +547,14 @@ def calculate_score(
         )
         w = int(raw_w * m)
         if w > 0:
+            base += w
             url = novelty.url_first_seen_globally_url
             where = f": {url}" if url else ""
             breakdown.append(
                 ScoreEntry(
                     rule_id="NOVELTY",
-                    severity="INFO",
-                    weight=0,
+                    severity="HIGH" if raw_w > 10 else "MEDIUM",
+                    weight=w,
                     reason=f"Source URL first seen globally{where} (maturity={m:.2f})",
                 )
             )
@@ -561,13 +564,14 @@ def calculate_score(
         )
         w = int(raw_w * m)
         if w > 0:
+            base += w
             url = novelty.url_first_seen_in_this_package_url
             where = f": {url}" if url else ""
             breakdown.append(
                 ScoreEntry(
                     rule_id="NOVELTY",
-                    severity="INFO",
-                    weight=0,
+                    severity="MEDIUM",
+                    weight=w,
                     reason=f"Source URL first seen in this package{where} (maturity={m:.2f})",
                 )
             )
@@ -578,11 +582,12 @@ def calculate_score(
         )
         w = int(raw_w * m)
         if w > 0:
+            base += w
             breakdown.append(
                 ScoreEntry(
                     rule_id="NOVELTY",
-                    severity="INFO",
-                    weight=0,
+                    severity="HIGH",
+                    weight=w,
                     reason=f"Maintainer first seen for this package (maturity={m:.2f})",
                 )
             )

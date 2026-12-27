@@ -222,7 +222,7 @@ _HEX_IDENT_RE = re.compile(r"[0-9a-f]{8,}", re.IGNORECASE)
 def _identifier_names(text: str) -> list[str]:
     """New identifier names, excluding generated/system/metadata identifiers."""
     generated: set[str] = set()
-    for line in text.splitlines():
+    for line in split_lines(text):
         match = _ASSIGNMENT_LINE_RE.match(line)
         if not match:
             continue

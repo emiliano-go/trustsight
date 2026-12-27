@@ -71,9 +71,9 @@ def _collect_entropy(diff_text: str, config: dict) -> set[str]:
     return set(emitted)
 
 
-# --- NOVELTY and SOURCE_BUCKET are context, not scored findings ------------
+# --- NOVELTY and SOURCE_BUCKET remain calibrated priors --------------------
 
-def test_novelty_and_source_bucket_are_context_only():
+def test_novelty_and_source_bucket_keep_calibrated_weights():
     novelty = NoveltyContext(
         url_first_seen_globally=True,
         url_first_seen_in_this_package=True,
@@ -91,9 +91,9 @@ def test_novelty_and_source_bucket_are_context_only():
     score, breakdown, _level = calculate_score(
         [], {"https://evil.example/x.tar.gz": "unknown"}, novelty, config,
     )
-    assert score == 0
+    assert score == 50
     rows = [e for e in breakdown if e.rule_id in ("NOVELTY", "SOURCE_BUCKET")]
-    assert rows and all(e.weight == 0 and e.severity == "INFO" for e in rows)
+    assert rows and all(e.weight > 0 for e in rows)
 
 
 # --- U011: transitive lockfile churn is not a declared origin change -------

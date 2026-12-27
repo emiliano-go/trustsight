@@ -116,8 +116,8 @@ def test_calculate_score_all_severities():
 
 def test_score_with_unknown_bucket():
     score, breakdown, level = calculate_score([], {"https://evil.com/payload.tar.gz": "unknown"}, NoveltyContext(), SHARED_CONFIG)
-    assert score == 0
-    assert any(e.rule_id == "SOURCE_BUCKET" and e.weight == 0 for e in breakdown)
+    assert score == 20
+    assert any(e.rule_id == "SOURCE_BUCKET" for e in breakdown)
 
 
 def test_a_trusted_forge_is_reported_never_credited():
@@ -130,7 +130,7 @@ def test_a_trusted_forge_is_reported_never_credited():
 
 def test_score_with_raw_hosting_bucket():
     score, breakdown, level = calculate_score([], {"https://raw.githubusercontent.com/x/s.sh": "raw_hosting"}, NoveltyContext(), SHARED_CONFIG)
-    assert score == 0
+    assert score == 15
 
 
 def test_score_mixed_buckets():
@@ -139,8 +139,8 @@ def test_score_mixed_buckets():
         "https://evil.com/payload.tar.gz": "unknown",
     }
     score, breakdown, level = calculate_score([], buckets, NoveltyContext(), SHARED_CONFIG)
-    # Hosting and novelty context are reported but do not create a score alone.
-    assert score == 0
+    # The unknown host still costs; the forge no longer pays it back.
+    assert score == 20
 
 
 # --- Score with novelty ---
@@ -148,7 +148,7 @@ def test_score_mixed_buckets():
 def test_score_novelty_url_first_globally():
     novelty = NoveltyContext(url_first_seen_globally=True, observation_count=50)
     score, breakdown, level = calculate_score([], {}, novelty, SHARED_CONFIG)
-    assert score == 0
+    assert score == 10
     assert any(e.rule_id == "NOVELTY" for e in breakdown)
 
 
@@ -166,13 +166,13 @@ def test_score_novelty_reason_names_the_url():
 def test_score_novelty_url_first_in_package():
     novelty = NoveltyContext(url_first_seen_in_this_package=True, observation_count=50)
     score, breakdown, level = calculate_score([], {}, novelty, SHARED_CONFIG)
-    assert score == 0
+    assert score == 5
 
 
 def test_score_novelty_maintainer_first():
     novelty = NoveltyContext(maintainer_first_seen_for_this_package=True, observation_count=50)
     score, breakdown, level = calculate_score([], {}, novelty, SHARED_CONFIG)
-    assert score == 0
+    assert score == 15
 
 
 def test_score_novelty_all():
@@ -183,8 +183,8 @@ def test_score_novelty_all():
         observation_count=50,
     )
     score, breakdown, level = calculate_score([], {}, novelty, SHARED_CONFIG)
-    assert score == 0
-    assert level == "Low"
+    assert score == 30  # 5 + 10 + 15
+    assert level == "Medium"
 
 
 # --- Combined score contributions ---
@@ -204,9 +204,9 @@ def test_score_everything_combined():
         "https://evil.com/payload.tar.gz": "unknown",
     }
     score, breakdown, level = calculate_score(triggered, buckets, novelty, SHARED_CONFIG)
-    # 40 + 25 from the rule findings; novelty/hosting context carries weight 0.
-    assert score == 65
-    assert level == "High"
+    # 40 + 25 + 20 + 10 + 15 + 20 = 130 -> capped at 100
+    assert score == 100
+    assert level == "Critical"
 
 
 def test_score_breakdown_contains_all_contributors():
@@ -337,7 +337,7 @@ def test_a_tag_pin_is_reported_as_the_weaker_form():
 # --- Inconclusive state ---
 
 def test_inconclusive_on_cold_novelty_only():
-    """Context-only novelty does not create an Inconclusive state."""
+    """Score 25 from novelty only, no observations → Inconclusive."""
     triggered = [{"rule_id": "R010", "severity": "LOW", "name": "Curl", "match": "curl"}]
     novelty = NoveltyContext(
         url_first_seen_globally=True,
@@ -346,12 +346,13 @@ def test_inconclusive_on_cold_novelty_only():
     score, breakdown, level = calculate_score(
         triggered, {"https://evil.com/x": "unknown"}, novelty, SHARED_CONFIG,
     )
-    assert score == 5
-    assert level == "Low"
+    # 5 (LOW) + 20 (unknown) + 15*0 (maturity=0) = 25 → Medium → Inconclusive
+    assert score == 25
+    assert level == "Inconclusive"
 
 
 def test_inconclusive_medium_score_cold_db():
-    """Cold novelty context does not lift a LOW finding."""
+    """Score 30 from novelty only, cold DB → Inconclusive."""
     triggered = [{"rule_id": "R001", "severity": "LOW", "name": "Curl", "match": "curl"}]
     novelty = NoveltyContext(
         url_first_seen_globally=True,
@@ -361,8 +362,10 @@ def test_inconclusive_medium_score_cold_db():
     score, breakdown, level = calculate_score(
         triggered, {"https://evil.com/x": "unknown"}, novelty, SHARED_CONFIG,
     )
-    assert score == 5
-    assert level == "Low"
+    # 5 (LOW) + 20 (unknown) + 0*15 + 0*10 = 25 → Medium
+    # No HIGH/CRITICAL/FATAL in breakdown
+    assert score == 25
+    assert level == "Inconclusive"
 
 
 def test_inconclusive_not_when_high_severity():
@@ -375,7 +378,7 @@ def test_inconclusive_not_when_high_severity():
 
 
 def test_inconclusive_not_warm_db():
-    """Warm novelty context does not lift a LOW finding."""
+    """Warm DB (obs >= 25) → Medium, not Inconclusive."""
     triggered = [{"rule_id": "R001", "severity": "LOW", "name": "Curl", "match": "curl"}]
     novelty = NoveltyContext(
         url_first_seen_globally=True,
@@ -384,8 +387,9 @@ def test_inconclusive_not_warm_db():
     score, breakdown, level = calculate_score(
         triggered, {"https://evil.com/x": "unknown"}, novelty, SHARED_CONFIG,
     )
-    assert score == 5
-    assert level == "Low"
+    # 5 (LOW) + 20 (unknown) + 10*0.6 (maturity=30/50) = 31 → Medium
+    assert score == 31
+    assert level == "Medium"
 
 
 def test_novelty_weights_keep_a_borderline_package_out_of_high():
@@ -406,8 +410,8 @@ def test_novelty_weights_keep_a_borderline_package_out_of_high():
         observation_count=148720,
     )
     score, _, level = calculate_score(borderline, {}, novelty, config)
-    assert score == 15
-    assert level == "Low"
+    assert 20 < score <= 50, f"expected Medium, got {score}"
+    assert level == "Medium"
 
 
 def test_maintainer_novelty_remains_the_strongest_signal():

@@ -377,8 +377,7 @@ def lint_table(*, source, findings, total_rules, errors, warnings, missing, outd
         )
     if missing:
         con.print(
-            f"\n[yellow]{len(missing)} shipped rule(s) are missing from this file: "
-            f"{', '.join(missing)}.\n"
+            f"\n[yellow]{len(missing)} shipped rule(s) are missing from this file.\n"
             f"rules.toml is only written when absent, so an existing install "
             f"never receives newly shipped rules.\n"
             f"Run 'trustsight config sync-rules' to append them "
@@ -386,8 +385,7 @@ def lint_table(*, source, findings, total_rules, errors, warnings, missing, outd
         )
     if outdated:
         con.print(
-            f"\n[red]{len(outdated)} rule(s) use a superseded pattern: "
-            f"{', '.join(outdated)}.\n"
+            f"\n[red]{len(outdated)} rule(s) use a superseded pattern.\n"
             f"These were corrected upstream. Run 'trustsight config sync-rules --update'.[/]"
         )
 

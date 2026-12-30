@@ -23,6 +23,7 @@ from ._review_render import (
 from .display import (
     HAS_RICH,
     _print_colored,
+    download_progress,
     use_rich,
     use_rich_progress,
 )
@@ -334,6 +335,9 @@ def register_commands(app: typer.Typer):
             if init_progress is not None:
                 init_progress.update(None, msg)
 
+        def seed_progress(description: str):
+            return download_progress(description, enabled=has_progress)
+
         try:
             _step("Loading config...")
             ensure_default_configs()
@@ -342,8 +346,14 @@ def register_commands(app: typer.Typer):
             init_db()
             seed_imported = False
             if config.get("seed", {}).get("auto_import", True):
+                # The seed pull draws its own download bar, and two Rich live
+                # displays fight over the terminal; stop this spinner first.
+                if init_progress is not None:
+                    init_progress.stop()
+                    init_progress = None
                 seed_stats = maybe_auto_import_seed(
-                    quiet=json_output or quiet, allow_release_fetch=True
+                    quiet=json_output or quiet, allow_release_fetch=True,
+                    progress=seed_progress,
                 )
                 if seed_stats is not None:
                     seed_imported = True

@@ -90,6 +90,73 @@ def test_analysis_failure_exits_2(isolated):
     assert result.exit_code == 2
 
 
+def test_seed_auto_import_gets_a_progress_factory(isolated):
+    """The auto seed pull downloads; preinstall must offer it a bar.
+
+    ``--json`` keeps the same factory but disables it, because the bar
+    would be terminal noise beside a JSON document.
+    """
+    import trustsight.sandbox.render_client as render_client
+
+    # This test forces use_rich_progress() on, which also enables the
+    # analysis spinner; keep it from starting a real render worker.
+    isolated.setattr(render_client, "start_progress", lambda *a, **k: None)
+    isolated.setattr(render_client, "update_progress", lambda *a, **k: None)
+    isolated.setattr(render_client, "stop_progress", lambda *a, **k: None)
+    calls = []
+    isolated.setattr(
+        pre, "maybe_auto_import_seed", lambda **kwargs: calls.append(kwargs))
+    isolated.setattr(pre, "use_rich_progress", lambda: True)
+    seen_enabled = []
+    isolated.setattr(
+        pre, "download_progress",
+        lambda description, *, enabled=True: seen_enabled.append(enabled))
+    isolated.setattr(
+        pre, "analyze_package", lambda package, **kwargs: _fact(package))
+
+    assert runner.invoke(app, ["preinstall", "demo"]).exit_code == 0
+    assert runner.invoke(app, ["preinstall", "demo", "--json"]).exit_code == 0
+
+    assert callable(calls[0]["progress"])
+    assert callable(calls[1]["progress"])
+    calls[0]["progress"]("Downloading baseline-seed.tar.gz...")
+    assert seen_enabled[-1] is True
+    calls[1]["progress"]("Downloading baseline-seed.tar.gz...")
+    assert seen_enabled[-1] is False
+
+
+def test_analysis_draws_progress_and_stops_it_before_the_verdict(isolated):
+    """The bar names the package and is gone before the report is printed."""
+    import trustsight.sandbox.render_client as render_client
+
+    calls = []
+    isolated.setattr(
+        render_client, "start_progress",
+        lambda task_id, description, **kwargs: calls.append(
+            ("start", task_id, description)))
+    isolated.setattr(
+        render_client, "update_progress",
+        lambda task_id, **kwargs: calls.append(
+            ("update", task_id, kwargs.get("description"))))
+    isolated.setattr(
+        render_client, "stop_progress",
+        lambda task_id: calls.append(("stop", task_id, None)))
+    isolated.setattr(pre, "use_rich_progress", lambda: True)
+    isolated.setattr(
+        pre, "analyze_package", lambda package, **kwargs: _fact(package))
+
+    result = runner.invoke(app, ["preinstall", "demo"])
+
+    assert result.exit_code == 0, result.output
+    assert calls[0][0] == "start"
+    assert "demo" in calls[0][2]
+    assert any(
+        kind == "update" and description and "Analysing demo" in description
+        for kind, _task, description in calls
+    )
+    assert calls[-1][0] == "stop"
+
+
 def test_preinstall_is_registered():
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0

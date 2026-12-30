@@ -2,11 +2,19 @@
 
 # Changelog
 
-## [Unreleased]
+## [0.34.0] - 2026-12-30
+
+### Added
+
+- **Seed downloads and preinstall analysis show progress.** `inspect`, `review`, `preinstall` and `sbom` pass a download-progress factory into automatic release seed import. `preinstall` also shows a spinner while fetching AUR metadata and analysing each package, stopping it on every exit path; JSON modes keep output clean, and `review` stops its init spinner before the seed download bar.
 
 ### Fixed
 
 - **MFP false positives from the 27/12/2026 watcher triage.** Tighten manifest, checksum, dependency, identity, signing and hook rules so lockfile version churn, documented key rotation, verified repacks, generated content and routine build idioms are not scored as attacks. NOVELTY and SOURCE_BUCKET keep their calibrated priors; D003 now follows build-time reach rather than check-only dependencies, and U011 still fires when a lockfile moves to a different registry host.
+
+### Changed
+
+- **Routine notices report counts instead of listing every name.** The missing `trusted_domains.toml` notice is logged once per process rather than on every URL lookup, and rule-file lint notices report the count of missing or outdated rules without naming each one.
 
 ## [0.33.0] - 2026-12-15
 
@@ -6067,7 +6075,8 @@ separate reconciliation.
 [0.30.0]: https://github.com/emiliano-go/trustsight/releases/tag/v0.30.0
 [0.31.1]: https://github.com/emiliano-go/trustsight/releases/tag/v0.31.1
 [0.32.0]: https://github.com/emiliano-go/trustsight/releases/tag/v0.32.0
-[Unreleased]: https://github.com/emiliano-go/trustsight/compare/v0.33.0...HEAD
+[Unreleased]: https://github.com/emiliano-go/trustsight/compare/v0.34.0...HEAD
+[0.34.0]: https://github.com/emiliano-go/trustsight/releases/tag/v0.34.0
 [0.33.0]: https://github.com/emiliano-go/trustsight/releases/tag/v0.33.0
 [0.31.0]: https://github.com/emiliano-go/trustsight/releases/tag/v0.31.0
 [0.29.2]: https://github.com/emiliano-go/trustsight/releases/tag/v0.29.2

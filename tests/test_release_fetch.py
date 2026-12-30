@@ -505,6 +505,38 @@ def test_release_seed_failure_logs_reason(tmp_path, monkeypatch, caplog):
     assert "release seed unavailable" in caplog.text
 
 
+def test_auto_import_threads_the_progress_factory_to_the_pull(
+        tmp_path, monkeypatch):
+    """The CLI owns the progress display; ``db`` only forwards the factory."""
+    from contextlib import nullcontext
+
+    import trustsight.channels as channels
+    import trustsight.db as dbmod
+
+    monkeypatch.setattr("trustsight.db.DATA_DIR", tmp_path)
+    init_db()
+    monkeypatch.setattr(
+        dbmod, "bundled_seed_path", lambda: tmp_path / "absent-seed.db.gz"
+    )
+    seen = {}
+
+    def fake_pull(**kwargs):
+        seen.update(kwargs)
+        return {"urls_added": 0, "urls_total": 0, "maintainers": 0,
+                "dependency_names": 0, "observations": 0}
+
+    monkeypatch.setattr(channels, "pull_baseline_seed", fake_pull)
+    def factory(description: str):
+        return nullcontext(lambda pos, total: None)
+
+    stats = dbmod.maybe_auto_import_seed(
+        quiet=True, allow_release_fetch=True, progress=factory
+    )
+
+    assert stats is not None
+    assert seen["progress"] is factory
+
+
 # ---------------------------------------------------------------------------
 # ioc update through the channel
 # ---------------------------------------------------------------------------

@@ -8,7 +8,7 @@ import sqlite3
 import tarfile
 import tempfile
 from pathlib import Path, PurePosixPath
-from typing import Optional
+from typing import Callable, Optional
 from ..bounded_io import read_capped, read_file_capped
 from ._common import log
 from ._connection import DEFAULT_HASH_ALGORITHM, MAX_SEED_BYTES, MAX_SEED_MEMBERS, MAX_SEED_MEMBER_BYTES, SEED_META_HASH_ALGORITHM_KEY, SEED_META_SALT_KEY, _ensure_salt, _generate_salt, _get_salt, _hash_maintainer_rows, _hash_maintainer_value, _new_connection, get_db_path, init_db
@@ -626,7 +626,8 @@ def bundled_seed_path() -> Path:
     return Path(__file__).parent / "data" / "seed.db.gz"
 
 def maybe_auto_import_seed(
-    quiet: bool = False, *, allow_release_fetch: bool = False
+    quiet: bool = False, *, allow_release_fetch: bool = False,
+    progress: Optional[Callable[[str], object]] = None,
 ) -> Optional[dict]:
     """Import the bundled seed on a database that has never been seeded.
 
@@ -644,6 +645,10 @@ def maybe_auto_import_seed(
     corrupt seed (truncated gzip, oversize member) must never crash the
     first inspect or review that triggered the import.
 
+    *progress* is the caller's download-progress factory.  This module
+    never imports the CLI, so a command that wants a bar passes the
+    factory in; without one the download stays silent.
+
     Returns import stats, or ``None`` if nothing was done.
     """
     if seed_observation_count() > 0:
@@ -656,7 +661,7 @@ def maybe_auto_import_seed(
         if not allow_release_fetch:
             return None
         try:
-            return _import_seed_from_release(quiet=quiet)
+            return _import_seed_from_release(quiet=quiet, progress=progress)
         except Exception:  # noqa: BLE001 - never fail a run over the seed
             return None
     try:
@@ -672,7 +677,10 @@ def maybe_auto_import_seed(
         )
     return stats
 
-def _import_seed_from_release(quiet: bool = False) -> Optional[dict]:
+def _import_seed_from_release(
+    quiet: bool = False,
+    progress: Optional[Callable[[str], object]] = None,
+) -> Optional[dict]:
     """Fetch, verify and import the release-channel seed asset.
 
     Routed through :func:`trustsight.channels.pull_baseline_seed` so an
@@ -684,7 +692,7 @@ def _import_seed_from_release(quiet: bool = False) -> Optional[dict]:
     from ..release import ReleaseError
 
     try:
-        stats = pull_baseline_seed()
+        stats = pull_baseline_seed(progress=progress)
     except ReleaseError as exc:
         log.info("release seed unavailable: %s", exc)
         return None

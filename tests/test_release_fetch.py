@@ -526,7 +526,8 @@ def test_auto_import_threads_the_progress_factory_to_the_pull(
                 "dependency_names": 0, "observations": 0}
 
     monkeypatch.setattr(channels, "pull_baseline_seed", fake_pull)
-    factory = lambda description: nullcontext(lambda pos, total: None)
+    def factory(description: str):
+        return nullcontext(lambda pos, total: None)
 
     stats = dbmod.maybe_auto_import_seed(
         quiet=True, allow_release_fetch=True, progress=factory

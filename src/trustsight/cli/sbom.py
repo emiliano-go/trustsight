@@ -10,6 +10,7 @@ import typer
 from ..config import ensure_default_configs, load_config
 from ..db import init_db, maybe_auto_import_seed
 from ..safe_text import clean
+from .display import download_progress, use_rich_progress
 
 __all__ = ["register_commands"]
 
@@ -41,8 +42,14 @@ def register_commands(app: typer.Typer) -> None:
         ensure_default_configs()
         init_db()
         config = load_config()
+
+        def seed_progress(description: str):
+            return download_progress(description, enabled=use_rich_progress())
+
         if config.get("seed", {}).get("auto_import", True):
-            maybe_auto_import_seed(quiet=True, allow_release_fetch=True)
+            maybe_auto_import_seed(
+                quiet=True, allow_release_fetch=True, progress=seed_progress
+            )
 
         from ..sbom import render_sbom, sbom_for_package
 

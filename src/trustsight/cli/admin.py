@@ -378,8 +378,7 @@ def _register_lint_rules(app: typer.Typer) -> None:
 
         if missing:
             msg = (
-                f"{len(missing)} shipped rule(s) are missing from this file: "
-                f"{', '.join(missing)}.\n"
+                f"{len(missing)} shipped rule(s) are missing from this file.\n"
                 f"rules.toml is only written when absent, so an existing install "
                 f"never receives newly shipped rules.\n"
                 f"Run 'trustsight config sync-rules' to append them "
@@ -392,7 +391,7 @@ def _register_lint_rules(app: typer.Typer) -> None:
 
         if outdated:
             msg = (
-                f"{len(outdated)} rule(s) use a superseded pattern: {', '.join(outdated)}.\n"
+                f"{len(outdated)} rule(s) use a superseded pattern.\n"
                 f"These were corrected upstream. Run 'trustsight config sync-rules --update'."
             )
             if use_rich():

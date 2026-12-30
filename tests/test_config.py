@@ -1232,6 +1232,68 @@ def test_load_domains_keeps_user_added_hosts(tmp_path, monkeypatch):
     assert {"git.example.test", "github.com"} <= set(domains)
 
 
+def test_load_domains_logs_the_count_not_the_entries(
+        tmp_path, monkeypatch, caplog):
+    """The merge is expected on an old file; listing every host is not.
+
+    ``trusted_domains.toml`` is written once and never rewritten, so an
+    install that has been through a few releases is missing dozens of
+    shipped hosts.  The notice must say how many, not name them all.
+    """
+    import logging
+
+    import trustsight.config as config_module
+
+    cfg_dir = _cfg_dirs(tmp_path, monkeypatch)
+    ensure_default_configs()
+    path = cfg_dir / "trusted_domains.toml"
+    text = path.read_text()
+    removed = ("files.pythonhosted.org",
+               "qoder-ide.oss-accelerate.aliyuncs.com")
+    for host in removed:
+        text = text.replace(f'    "{host}",\n', "")
+    path.write_text(text)
+    config_module._toml_cache.pop("trusted_domains.toml", None)
+    config_module._DOMAIN_TABLE_CACHE = None
+    config_module._DOMAIN_MISSING_LOGGED = False
+
+    with caplog.at_level(logging.INFO, logger="trustsight.config"):
+        load_domains()
+
+    assert "missing 2 shipped entries" in caplog.text
+    for host in removed:
+        assert host not in caplog.text
+
+
+def test_load_domains_logs_missing_entries_once_per_process(
+        tmp_path, monkeypatch, caplog):
+    """Classification calls load_domains per URL; the notice describes the
+    file, so a cache invalidation inside one process must not repeat it."""
+    import logging
+
+    import trustsight.config as config_module
+
+    cfg_dir = _cfg_dirs(tmp_path, monkeypatch)
+    ensure_default_configs()
+    path = cfg_dir / "trusted_domains.toml"
+    path.write_text(path.read_text().replace(
+        '    "files.pythonhosted.org",\n', ""))
+    config_module._toml_cache.pop("trusted_domains.toml", None)
+    config_module._DOMAIN_TABLE_CACHE = None
+    config_module._DOMAIN_MISSING_LOGGED = False
+
+    with caplog.at_level(logging.INFO, logger="trustsight.config"):
+        load_domains()
+        config_module._DOMAIN_TABLE_CACHE = None
+        load_domains()
+
+    notices = [
+        record for record in caplog.records
+        if "shipped entr" in record.getMessage()
+    ]
+    assert len(notices) == 1
+
+
 def test_config_fingerprint_covers_the_effective_trust_table(tmp_path, monkeypatch):
     import trustsight.config as config_module
 

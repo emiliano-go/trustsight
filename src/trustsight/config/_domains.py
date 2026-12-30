@@ -155,12 +155,15 @@ def load_domains() -> dict:
         for domain in table.get("domains", ())
         if domain not in user.get(section, {}).get("domains", ())
     )
-    if missing:
+    # Once per process: load_domains runs per URL during classification, and
+    # the notice describes the file's state, not each lookup.  The flag lives
+    # beside the table cache on the package module, like the cache itself.
+    if missing and not getattr(config_mod, "_DOMAIN_MISSING_LOGGED", False):
+        config_mod._DOMAIN_MISSING_LOGGED = True
         _log.info(
             "trusted_domains.toml is missing %d shipped entr%s; using the "
-            "shipped defaults beside the user's entries: %s",
+            "shipped defaults beside the user's entries",
             len(missing), "y" if len(missing) == 1 else "ies",
-            ", ".join(missing),
         )
     config_mod._DOMAIN_TABLE_CACHE = (stamp, merged)
     return merged

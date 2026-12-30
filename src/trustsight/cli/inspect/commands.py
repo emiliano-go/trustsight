@@ -14,7 +14,9 @@ from ...fetcher import MAX_HISTORY_DIFFS
 from ..completion import installed_packages
 from ..display import (
     _print_colored,
+    download_progress,
     use_rich,
+    use_rich_progress,
 )
 from ._render import _explain_lines, _failed_history_result, _inspect_plain, _inspect_rich, _render_history_panel_plain, _render_history_panel_rich
 
@@ -91,8 +93,17 @@ def register_commands(app: typer.Typer):
         ensure_default_configs()
         init_db()
         config = load_config()
+
+        def seed_progress(description: str):
+            return download_progress(
+                description, enabled=use_rich_progress() and not json_output
+            )
+
         if config.get("seed", {}).get("auto_import", True):
-            maybe_auto_import_seed(quiet=json_output, allow_release_fetch=True)
+            maybe_auto_import_seed(
+                quiet=json_output, allow_release_fetch=True,
+                progress=seed_progress,
+            )
 
         # --last validation
         if last is not None and last < 1:
